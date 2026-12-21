@@ -88,6 +88,9 @@ body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax
 #cal .cal { margin-bottom: 4px; }
 #sum #list { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0; }
 #sum .qtotal:empty { display: none; }
+/* sideways swipes change the month, so the browser may only scroll these vertically */
+body:is([data-view=cal], [data-view=sum]) :is(main, .camp) { touch-action: pan-y; }
+html, body { overscroll-behavior-x: none; }
 /* 세금 is short: sit it in the middle of the screen with the landscape above */
 body[data-view=tax] main #tax { justify-content: center; padding-top: 16vh; }
 .taxin { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -98,8 +101,8 @@ body[data-view=tax] main #tax { justify-content: center; padding-top: 16vh; }
 .taxcards .big { font-size: 22px; }
 .taxcards .lbl { font-size: 13px; }
 /* content fades in when a tab opens */
-.view { animation: view-in .22s ease-out; }
-@keyframes view-in { from { opacity: 0; } }
+.view { animation: view-in .28s cubic-bezier(.2, .8, .3, 1); }
+@keyframes view-in { from { opacity: 0; transform: translateX(calc(var(--tab-dir, 0) * 36px)); } }
 .camp svg { position: absolute; left: 0; right: 0; top: 0; margin: 0 auto; display: block; width: min(100%, 560px); height: auto; user-select: none; -webkit-user-select: none;
   transform: translateY(calc(-1 * var(--camp-shift, 0px))); transition: transform .7s cubic-bezier(.3, .9, .3, 1); }
 @media (min-width: 520px) { .camp { margin-top: 0; border-radius: 0 0 26px 26px; overflow: hidden; } }
@@ -363,12 +366,12 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <h1 class="title" id="monthLabel"></h1>
       <button id="next" aria-label="다음 달">▶</button>
     </div>
-    <div class="rough totals">
+    <div class="rough totals" id="sumTotals">
       <div><span class="lbl">수입</span><span class="big inc" id="tInc"></span></div>
       <div><span class="lbl">지출</span><span class="big exp" id="tExp"></span><span class="small" id="tCmp"></span></div>
       <div><span class="lbl">잔액</span><span class="big" id="tBal"></span></div>
     </div>
-    <div class="chart"><div class="donut" id="donut"></div><ul class="legend" id="legend"></ul></div>
+    <div class="chart" id="sumChart"><div class="donut" id="donut"></div><ul class="legend" id="legend"></ul></div>
     <label class="rough field"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
     <p class="qtotal" id="qtotal"></p>
     <ul class="list" id="list"></ul>
@@ -1501,7 +1504,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.4.3';
+const APP_VERSION = '3.5.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1556,7 +1559,10 @@ function toast(msg, actLabel, act) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, act ? 5000 : 2500);
 }
 
+const TAB_ORDER = ['add', 'cal', 'sum', 'tax', 'set'];
 function show(view) {
+  const from = TAB_ORDER.indexOf(document.body.dataset.view), to = TAB_ORDER.indexOf(view);
+  document.body.style.setProperty('--tab-dir', from < 0 || from === to ? 0 : to > from ? 1 : -1);
   if (document.body.dataset.view !== view) Sound.play('tab');
   document.body.dataset.view = view;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
@@ -2082,10 +2088,26 @@ $('amount').addEventListener('input', sizeAmount);
 $('save').onclick = save;
 $('del').onclick = del;
 $('cancel').onclick = () => { resetForm(); $('manual').hidden = true; show('sum'); };
-$('prev').onclick = () => { month = shiftMonth(month, -1); renderSum(); renderCal(); };
-$('next').onclick = () => { month = shiftMonth(month, 1); renderSum(); renderCal(); };
-$('calPrev').onclick = () => { month = shiftMonth(month, -1); renderCal(); renderSum(); };
-$('calNext').onclick = () => { month = shiftMonth(month, 1); renderCal(); renderSum(); };
+// Change month (arrows or a sideways swipe): the month's content slides in from the side it came from.
+function changeMonth(delta) {
+  month = shiftMonth(month, delta); renderSum(); renderCal(); Sound.play('tab');
+  const parts = document.body.dataset.view === 'cal' ? ['dayPanel', 'calSum', 'calGrid'] : ['sumTotals', 'sumChart', 'list'];
+  for (const id of parts) { const el = $(id); if (el && el.animate) el.animate([{ opacity: 0, transform: `translateX(${delta * 48}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .3, 1)' }); }
+}
+$('prev').onclick = () => changeMonth(-1);
+$('next').onclick = () => changeMonth(1);
+$('calPrev').onclick = () => changeMonth(-1);
+$('calNext').onclick = () => changeMonth(1);
+// a swipe anywhere on 달력/요약 (also over the backdrop) except the tab bar
+{
+  let x0 = null, y0 = 0;
+  const onMonthTab = () => ['cal', 'sum'].includes(document.body.dataset.view);
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = onMonthTab() && !e.target.closest('nav') ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (onMonthTab() && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) changeMonth(dx < 0 ? 1 : -1);   // swipe left = next month
+  }, { passive: true });
+}
 $('calGrid').addEventListener('click', e => {
   const b = e.target.closest('[data-date]'); if (!b) return;
   pickedDay = b.dataset.date; renderCal();

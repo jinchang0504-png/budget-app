@@ -110,3 +110,8 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - 달력, 요약 and 세금 fit one screen: the page doesn't scroll; only the day's entries (달력) and the entry list (요약) scroll inside their own box. 세금 puts salary/bonus side by side and the two result cards side by side.
 - Smoother tab switches: no backdrop blur on calendar cells, no fading of the filtered campsite layers (they're just hidden), no animated spacer, and the scene isn't redrawn on a switch. Content only fades in (0.22 s).
 - Start-up survives a cache with a missing list (`normalize()`), and errors show as an "오류:" toast (3.3.1–3.3.2).
+
+## 3.5.0 (2026-12-21)
+- Tab switches slide the content in from the side of the tab you came from (order 입력 → 달력 → 요약 → 세금 → ⚙), transform + opacity only.
+- 달력 and 요약: swipe left = next month, swipe right = previous month, anywhere on the tab except the tab bar; the arrows animate the same way (`changeMonth`). Those tabs set `touch-action: pan-y` and `overscroll-behavior-x: none`, otherwise the browser takes the sideways swipe as its own back gesture.
+- 세금 sits mid-screen below the scenery; the tax footnote and the calendar hint were removed (3.4.1–3.4.3).
