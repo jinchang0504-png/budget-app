@@ -168,6 +168,29 @@ function remove(name, id) {
 // ---------------------------------------------------------------------------
 
 const MAIL_QUERY = 'from:(HSBC@notification.hsbc.com.hk OR noreply@uber.com)';
+const SCOPES = [
+  'https://www.googleapis.com/auth/spreadsheets.currentonly',
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/script.external_request',
+  'https://www.googleapis.com/auth/script.scriptapp',
+];
+
+// Google's consent screen lets you untick single permissions. A Gmail REST call made without the
+// Gmail permission just fails with 403, so Apps Script never asks again. This makes it ask:
+// run checkScopes from the editor, and Google shows the permission screen for whatever is missing.
+// (getAuthorizationStatus() can say REQUIRED even when every scope is granted, so compare the lists.)
+function checkScopes() {
+  const granted = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL, SCOPES).getAuthorizedScopes() || [];
+  const missing = SCOPES.filter(s => !granted.includes(s));
+  if (missing.length) ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, missing);
+}
+
+// Run from the editor to see what Google has actually granted.
+function authStatus() {
+  const info = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL, SCOPES);
+  console.log('status: ' + info.getAuthorizationStatus());
+  console.log('granted: ' + JSON.stringify(info.getAuthorizedScopes()));
+}
 
 // Pending rows the user hasn't confirmed (no entry with that id yet) or dismissed.
 function openPending() {
@@ -182,6 +205,7 @@ function setPendingStatus(id, status) {
 
 // Looks at payment emails from the last 3 days (never before the first scan) and adds new ones.
 function scanPayments() {
+  checkScopes();
   const props = PropertiesService.getScriptProperties();
   let since = Number(props.getProperty('SCAN_SINCE'));
   if (!since) {
@@ -210,7 +234,7 @@ function gmailFetch(path) {
   const res = UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, {
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true,
   });
-  if (res.getResponseCode() !== 200) throw new Error('gmail ' + res.getResponseCode());
+  if (res.getResponseCode() !== 200) throw new Error('gmail ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 300));
   return JSON.parse(res.getContentText());
 }
 function gmailList(q) {
