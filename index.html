@@ -67,6 +67,8 @@ main { max-width: 480px; margin: 0 auto; }
 .camp { position: fixed; inset: 0; z-index: 0; overflow: hidden;
   background: linear-gradient(var(--camp-sky, #0e1119) 0 40%, var(--camp-ground, #1d1811) 62%); }
 main { position: relative; z-index: 1; pointer-events: none; }
+/* 입력: the camp scrolls with the page (so 직접 입력 doesn't slide over 복슬이); other tabs keep it fixed behind */
+body[data-view=add] .camp { position: absolute; bottom: auto; height: var(--page-h, 100vh); }
 .camp::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .5s; pointer-events: none; }
 body:not([data-view=add]) .camp::after { opacity: .3; }
 body:not([data-view=add]) #camp :is(#back, #front, #actor > *, #seatFront, #bubble, #fx, #zzz, .coin) { opacity: 0; transition: opacity .4s; }
@@ -1185,7 +1187,10 @@ const POSE_OF = { cheer: 'up', wave: 'wave', listen: 'wave', wipe: 'out', droop:
 function layout() {
   if (!el) return;
   const wpx = Math.min(innerWidth, 560), s = wpx / 390, pad = parseFloat(getComputedStyle(document.body).paddingTop) || 12;
-  const H = Math.ceil(innerHeight / s + 380), changed = Math.abs(170 + H - bottomY) > 40;
+  // on 입력 the scene scrolls with the page, so it must be as tall as the page
+  const main = document.querySelector('main'), pageH = Math.max(innerHeight, main ? main.getBoundingClientRect().bottom + scrollY + 120 : 0);
+  document.documentElement.style.setProperty('--page-h', Math.ceil(pageH) + 'px');
+  const H = Math.ceil(Math.max(innerHeight + 380 * s, view === 'add' ? pageH : 0) / s), changed = Math.abs(170 + H - bottomY) > 40;
   if (changed) { bottomY = 170 + H; el.setAttribute('viewBox', `0 170 390 ${H}`); }
   const shift = 0;
   const space = view === 'add' ? (668 - 170) * s - pad : 96 * s;
@@ -1207,7 +1212,12 @@ async function tap(e) {
   } catch (err) { if (err !== 'cancel') throw err; }
 }
 return {
-  mount(svg) { el = svg; el.addEventListener('click', tap); layout(); addEventListener('resize', () => { if (layout() && started) draw(); }); },
+  mount(svg) {
+    el = svg; el.addEventListener('click', tap); layout();
+    const relayout = () => { if (layout() && started) draw(); };
+    addEventListener('resize', relayout);
+    if (window.ResizeObserver) new ResizeObserver(relayout).observe(document.querySelector('main'));   // 직접 입력 opening/closing
+  },
   setStage(s) {
     if (started && s === stage) return;
     stage = s; interrupt(); resetWorld(); draw(); routine(!started); started = true;
@@ -1327,7 +1337,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.2.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
