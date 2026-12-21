@@ -51,7 +51,22 @@ Full approved plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
   - There are two active deployments both named "가계부 v1" (the approval dialog was opened twice). This is harmless; archive one later if it bothers anyone.
 - Device setup (2026-12-21): the app accepts a one-time setup link (`#url=...&token=...`). Claude showed it as a QR code in chat, and the user says the iPhone and the Tab are set up. Claude verified the PC (Aside browser) connection.
 - At that point the Sheet had 0 entries, so no real entry had gone through a phone yet.
+- Later the Sheet had 1 entry (HK$12.5), so at least one real entry has been saved.
+
+## v2 (2026-12-21)
+Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
+- What changed:
+  - 입력 is voice-first: tap 🎙 and talk; the app sorts it into categories, and the user checks it and taps 기록하기. The manual form is behind "직접 입력".
+  - The 불씨 character grows with spending against the monthly budget.
+  - The tabs are 입력, 요약 and 세금 (an HK salaries tax 2026/27 calculator with MPF shown separately); settings sit behind the ⚙.
+  - The monthly budget and per-category budgets are shared through the Sheet.
+  - Favorites can record themselves each month.
+  - Everything is centered.
+  - Decided: no AI. Unknown words go to 기타; one tap teaches the app for next time.
+- Apps Script was redeployed as version 3 of the same deployment, so the URL is unchanged. API checks passed (config, idempotent add, favUpdate, validation), and the data was untouched.
+- The live site's self-check (`?test`) passes, and the PC browser loads real data from it.
+- Not checked yet: voice on the iPhone home-screen app (in-app mic or the keyboard-mic fallback?) and on the Tab.
 - Next:
-  1. Add one entry on the iPhone and check it shows on the Tab (the "Done when" test).
-  2. Check whether iPhone dictation writes numbers as digits.
-  3. After that, the user uses the app and reports changes.
+  1. The user sets the monthly budget in ⚙ (currently 0, so 불씨 asks for one).
+  2. On the iPhone and the Tab, say "엠티알 십이", "점심 사십오 점 오 커피 삼십" and one new shop name. Note whether the mic works in-app and how the words are transcribed, and add new spoken forms to `KEYWORDS`.
+  3. The user keeps using the app and reports changes.
