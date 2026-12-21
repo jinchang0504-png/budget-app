@@ -164,6 +164,31 @@ main { max-width: 480px; margin: 0 auto; }
 .empty { opacity: .6; padding: 14px 0; }
 .qtotal { font-size: 16px; opacity: .8; margin: 4px 2px 8px; }
 
+/* Calendar */
+.calsum { font-size: 16px; opacity: .85; margin: -4px 0 10px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
+.cal .wd { font-size: 14px; opacity: .7; padding: 2px 0; }
+.cal .wd.sun, .cal .day.sun .n { color: var(--bad); }
+.cal .wd.sat, .cal .day.sat .n { color: #3e6a9a; }
+.cal .day { position: relative; min-height: 54px; padding: 3px 1px; border-radius: 8px 4px 7px 5px;
+  border: 1.5px solid color-mix(in srgb, var(--line) 45%, transparent);
+  background: color-mix(in srgb, var(--sel) var(--heat, 0%), transparent); }
+.cal .day.hot { color: var(--on-sel); }
+.cal .day.hot .n { color: inherit; }
+.cal .day.today { border: 2.5px solid var(--ink); }
+.cal .day .n { display: block; font-size: 16px; line-height: 1.1; }
+.cal .day .a { display: block; font-size: 13px; line-height: 1.2; font-weight: 700; }
+.cal .day .dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+.cal .blank { min-height: 54px; }
+@media (prefers-color-scheme: dark) { .cal .wd.sat, .cal .day.sat .n { color: #8ab4e0; } }
+.modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(0, 0, 0, .45); }
+.sheet { width: 100%; max-width: 420px; max-height: 78vh; overflow-y: auto; padding: 16px 14px; --b: var(--paper); --bc: var(--ink); }
+.sheet .title { margin-bottom: 4px; }
+.sheet .list { margin-top: 8px; }
+.sheet .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.sheet .row button { min-height: 46px; font-size: 22px; }
+
 /* Tax */
 .tax .field { width: 220px; margin: 2px auto 10px; }
 .card { padding: 10px 12px; margin-bottom: 10px; --b: var(--chip); }
@@ -194,7 +219,7 @@ nav button.on { opacity: 1; font-weight: 700; text-decoration: underline; text-u
 
 /* One centered column on every screen size. */
 .view { display: none; }
-body[data-view=add] #add, body[data-view=sum] #sum, body[data-view=tax] #tax, body[data-view=set] #set { display: block; }
+body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, body[data-view=tax] #tax, body[data-view=set] #set { display: block; }
 </style>
 </head>
 <body data-view="add">
@@ -245,6 +270,17 @@ body[data-view=add] #add, body[data-view=sum] #sum, body[data-view=tax] #tax, bo
         <button id="cancel" class="rough btn ghost" hidden>취소</button>
       </div>
     </div>
+  </section>
+
+  <section id="cal" class="view">
+    <div class="month">
+      <button id="calPrev" aria-label="이전 달">◀</button>
+      <h1 class="title" id="calLabel"></h1>
+      <button id="calNext" aria-label="다음 달">▶</button>
+    </div>
+    <div class="calsum" id="calSum"></div>
+    <div class="cal" id="calGrid"></div>
+    <p class="small">날짜를 누르면 그날 내역 · 진할수록 많이 쓴 날 · <span style="color:var(--good)">●</span> 수입</p>
   </section>
 
   <section id="sum" class="view">
@@ -316,9 +352,21 @@ body[data-view=add] #add, body[data-view=sum] #sum, body[data-view=tax] #tax, bo
 
 <nav>
   <button data-view="add">입력</button>
+  <button data-view="cal">달력</button>
   <button data-view="sum">요약</button>
   <button data-view="tax">세금</button>
 </nav>
+<div class="modal" id="dayModal" hidden>
+  <div class="sheet rough" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+    <h2 class="title" id="dayTitle"></h2>
+    <div class="small" id="dayTotals"></div>
+    <ul class="list" id="dayList"></ul>
+    <div class="row">
+      <button class="rough btn" id="dayAdd">＋ 이 날 기록</button>
+      <button class="rough btn ghost" id="dayClose">닫기</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script>
@@ -557,6 +605,21 @@ function salariesTax({ monthly = 0, bonus = 0, noMpf = false }) {
   return { eeMonthly, erMonthly, takeHomeMonthly: round2(monthly - eeMonthly), income, mpfDeduction, netChargeable,
     progressive, standard, tax: Math.min(progressive, standard), method: progressive <= standard ? 'progressive' : 'standard' };
 }
+// Month grid, Sunday first: null for the blank cells before day 1, then one cell per day.
+function calendarCells(rows, month) {
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = Array(first).fill(null);
+  for (let d = 1; d <= days; d++) {
+    const date = `${month}-${String(d).padStart(2, '0')}`, r = rows.filter(x => x.date === date);
+    const sum = t => round2(r.filter(x => x.type === t).reduce((a, x) => a + x.amount, 0));
+    cells.push({ date, day: d, weekday: (first + d - 1) % 7, expense: sum('expense'), income: sum('income'), count: r.length });
+  }
+  return cells;
+}
+// How dark a day is: square root of its share of the month's biggest day, so one rent day doesn't wash out the rest.
+const heat = (v, max) => max > 0 && v > 0 ? Math.round(Math.sqrt(v / max) * 70) + 8 : 0;
+
 // Average 급여 entry in the current HK tax year (1 Apr - 31 Mar).
 function salaryAvg(rows, today) {
   const [y, m] = today.split('-').map(Number), start = `${m >= 4 ? y : y - 1}-04-01`;
@@ -688,6 +751,12 @@ function selfTest() {
   eq([key(.5, 1)[0], key(.5, 3)[0], key(1.3, 7)[0], stage(.5, 0, false).key], ['mid', 'fading', 'out', 'nobudget'], 'idle and no budget');
   eq([flameScale(0), flameScale(1), flameScale(5)], [0.5, 1.2, 1.45], 'flame size clamps');
   eq(idleDays([...rows, { id: 'auto-x-2026-12', date: '2026-12-20', createdAt: '2026-12-20T02:00:00Z' }], '2026-12-10'), 3, 'idle ignores auto entries');
+
+  // Calendar: December 2026 starts on a Tuesday (2 blanks), 31 days.
+  const cc = calendarCells(rows, '2026-12');
+  eq([cc.filter(c => !c).length, cc.filter(Boolean).length, cc[2].date, cc[2].weekday], [2, 31, '2026-12-01', 2], 'calendar layout');
+  eq([cc[2].income, cc[6].expense, cc[7].count], [20000, 45.5, 1], 'calendar day totals');
+  eq([heat(0, 100), heat(100, 100), heat(25, 100)], [0, 78, 43], 'heat scale');
 
   // Auto-record
   const favs = [{ id: 'f1', label: '월세', type: 'expense', amount: 8000, category: '주거', memo: '', day: '1' },
@@ -1134,7 +1203,42 @@ $('favList').addEventListener('change', async e => {
 });
 $('favList').addEventListener('click', e => { const id = e.target.dataset.delfav; if (id) delFav(data.fav.find(x => x.id === id)); });
 
-function render() { renderFavs(); renderSum(); drawBuddy(); }
+// --- Calendar ---
+function renderCal() {
+  const [y, m] = month.split('-');
+  $('calLabel').textContent = `${y}년 ${Number(m)}월`;
+  const cells = calendarCells(data.tx, month), days = cells.filter(Boolean), today = todayStr();
+  const max = Math.max(0, ...days.map(c => c.expense));
+  const exp = round2(days.reduce((a, c) => a + c.expense, 0)), inc = round2(days.reduce((a, c) => a + c.income, 0));
+  $('calSum').textContent = `지출 HK$ ${fmt(exp)} · 수입 HK$ ${fmt(inc)}`;
+  const wd = ['일', '월', '화', '수', '목', '금', '토'];
+  $('calGrid').innerHTML = wd.map((w, i) => `<div class="wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${w}</div>`).join('')
+    + cells.map(c => {
+      if (!c) return '<div class="blank"></div>';
+      const h = heat(c.expense, max);
+      const cls = ['day', c.weekday === 0 ? 'sun' : c.weekday === 6 ? 'sat' : '', h > 55 ? 'hot' : '', c.date === today ? 'today' : ''].filter(Boolean).join(' ');
+      return `<button class="${cls}" data-date="${c.date}" style="--heat:${h}%" aria-label="${c.day}일 지출 ${fmt(c.expense)}">`
+        + `<span class="n">${c.day}</span><span class="a">${c.expense ? fmt(Math.round(c.expense)) : ''}</span>${c.income ? '<span class="dot"></span>' : ''}</button>`;
+    }).join('');
+}
+let openDayDate = null;
+function openDay(date) {
+  openDayDate = date;
+  const d = new Date(date + 'T00:00:00Z'), r = data.tx.filter(x => x.date === date).sort(byNewest);
+  const exp = round2(r.filter(x => x.type === 'expense').reduce((a, x) => a + x.amount, 0));
+  const inc = round2(r.filter(x => x.type === 'income').reduce((a, x) => a + x.amount, 0));
+  $('dayTitle').textContent = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${'일월화수목금토'[d.getUTCDay()]})`;
+  $('dayTotals').textContent = r.length ? `지출 HK$ ${fmt(exp)}${inc ? ` · 수입 HK$ ${fmt(inc)}` : ''} · ${r.length}건` : '';
+  $('dayList').innerHTML = r.length ? r.map(x =>
+    `<li><button data-id="${esc(x.id)}">${ICON[x.category] || ''} ${esc(x.memo || x.category)} · `
+    + `<span class="${x.type === 'income' ? 'inc' : 'exp'}">${x.type === 'income' ? '+' : '-'}${fmt(x.amount)}</span>`
+    + `<small>${esc(x.category)}${String(x.id).startsWith('auto-') ? ' · 자동' : ''} · 누르면 수정</small></button></li>`).join('')
+    : '<li class="empty">이날은 기록이 없어요</li>';
+  $('dayModal').hidden = false;
+}
+function closeDay() { $('dayModal').hidden = true; openDayDate = null; }
+
+function render() { renderFavs(); renderSum(); renderCal(); drawBuddy(); if (openDayDate) openDay(openDayDate); }
 
 // --- Wiring ---
 document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
@@ -1153,8 +1257,16 @@ $('amount').addEventListener('input', sizeAmount);
 $('save').onclick = save;
 $('del').onclick = del;
 $('cancel').onclick = () => { resetForm(); $('manual').hidden = true; show('sum'); };
-$('prev').onclick = () => { month = shiftMonth(month, -1); renderSum(); };
-$('next').onclick = () => { month = shiftMonth(month, 1); renderSum(); };
+$('prev').onclick = () => { month = shiftMonth(month, -1); renderSum(); renderCal(); };
+$('next').onclick = () => { month = shiftMonth(month, 1); renderSum(); renderCal(); };
+$('calPrev').onclick = () => { month = shiftMonth(month, -1); renderCal(); renderSum(); };
+$('calNext').onclick = () => { month = shiftMonth(month, 1); renderCal(); renderSum(); };
+$('calGrid').addEventListener('click', e => { const b = e.target.closest('[data-date]'); if (b) openDay(b.dataset.date); });
+$('dayList').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; const tx = data.tx.find(x => String(x.id) === b.dataset.id); closeDay(); edit(tx); });
+$('dayClose').onclick = closeDay;
+$('dayModal').addEventListener('click', e => { if (e.target === $('dayModal')) closeDay(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dayModal').hidden) closeDay(); });
+$('dayAdd').onclick = () => { const d = openDayDate; closeDay(); resetForm(); $('date').value = d; $('manual').hidden = false; show('add'); $('manual').scrollIntoView({ behavior: 'smooth' }); };
 $('q').addEventListener('input', renderSum);
 $('list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id)); });
 $('test').onclick = async () => {
