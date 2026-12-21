@@ -65,8 +65,12 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
   - Decided: no AI. Unknown words go to 기타; one tap teaches the app for next time.
 - Apps Script was redeployed as version 3 of the same deployment, so the URL is unchanged. API checks passed (config, idempotent add, favUpdate, validation), and the data was untouched.
 - The live site's self-check (`?test`) passes, and the PC browser loads real data from it.
-- Not checked yet: voice on the iPhone home-screen app (in-app mic or the keyboard-mic fallback?) and on the Tab.
+- Voice: the user reports that the mic and classification "all work" (2026-12-21). The device and the path (in-app or keyboard mic) weren't stated.
+- Word bank (2026-12-21): expanded for a Hong Kong resident starting office work (born 2002); the user approved the list in chat. It lives in `KEYWORDS` in index.html.
+  - Decisions: gym/PT/protein → 건강; sportswear → 쇼핑; books → 여가; courses/CFA → 기타; laundry/cleaning → 주거; tax paid → 기타.
+  - Real words made only of numeral syllables go in `NOT_NUMBERS` (currently 이사).
+- Runs without the PC: the app is on GitHub Pages and the data is in Google. The PC is only needed for changes.
 - Next:
   1. The user sets the monthly budget in ⚙ (currently 0, so 불씨 asks for one).
-  2. On the iPhone and the Tab, say "엠티알 십이", "점심 사십오 점 오 커피 삼십" and one new shop name. Note whether the mic works in-app and how the words are transcribed, and add new spoken forms to `KEYWORDS`.
+  2. When a word lands in the wrong category, add it to `KEYWORDS`. Tapping the right chip once also teaches the app through history.
   3. The user keeps using the app and reports changes.
