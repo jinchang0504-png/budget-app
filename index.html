@@ -336,6 +336,10 @@ const ICON = Object.fromEntries([...CATS.expense, ...CATS.income]);
 const KEYWORDS = [
   ['income', '급여', ['월급', '급여', 'salary', '보너스', 'bonus', '상여', '인센티브', 'incentive', '성과급', '수당', '야근수당']],
   ['income', '기타', ['용돈', '환급', '세금환급', '=이자', '캐시백', 'cashback', '리베이트', '중고판매']],
+  // Church giving goes to 기타 and is checked early, so "셀모임" isn't taken by 여가's "모임".
+  // Plain "교회" is checked late, so "교회 점심" still counts as 식비.
+  ['expense', '기타', ['헌금', '십일조', '감사헌금', '주일헌금', '선교헌금', '건축헌금', '구제헌금', '특별헌금', '선교', '단기선교', '수련회', '리트릿', 'retreat',
+    '셀모임', '구역모임', '소그룹', '큐티', '성경']],
   ['expense', '교통', ['mtr', '엠티알', '엠티아르', '지하철', '전철', '버스', 'bus', 'kmb', '케이엠비', '시티버스', 'citybus', '미니버스', '미니밴', 'gmb',
     '레드미니버스', '그린미니버스', '트램', 'tram', '딩딩', '페리', 'ferry', '스타페리', '마카오페리', '터보젯', 'turbojet', 'lrt', '경전철',
     '택시', 'taxi', 'hktaxi', '우버', 'uber', '디디', 'didi', '주차', '톨비', '터널비', '주유', '기름값',
@@ -378,9 +382,11 @@ const KEYWORDS = [
     '다이소', 'daiso', '이케아', 'ikea', '재팬홈', '생활용품', '세제', '휴지', '문구', '사무용품', '노트',
     '타오바오', 'taobao', '티몰', 'hktvmall', '아마존', 'amazon', '쿠팡', '지마켓', '=알리', 'aliexpress', '택배', '배송비',
     '애플', 'apple', '아이폰', '에어팟', '포트리스', 'fortress', '브로드웨이', '노트북', '충전기',
-    '화장품', 'sasa', '올리브영', '봉쥬르', 'bonjour', '세포라', 'sephora', '이니스프리', '스킨케어', '선크림', '향수', '미용실', '헤어컷', '=펌', '네일']],
+    '화장품', 'sasa', '올리브영', '봉쥬르', 'bonjour', '세포라', 'sephora', '이니스프리', '스킨케어', '선크림', '향수', '미용실', '미용', '헤어컷', '헤어', '=펌', '네일',
+    '=머리', '머리컷', '이발', '이발소', '바버', 'barber', '바버샵', '커트', '컷', '염색', '다운펌', '두피', '깎았', '깎음']],
   ['expense', '기타', ['선물', '축의금', '조의금', '경조사', '기부', '보험', '보험료', '수수료', '은행수수료', '송금', '학자금', '대출', '벌금', '세금',
-    '강의', '수업', '학원', '자격증', '시험', '시험비', 'cfa', '어학', '토익', '비자', '비자연장', '신분증', 'hkid', '여권', '서류', '공증', '번역']],
+    '강의', '수업', '학원', '자격증', '시험', '시험비', 'cfa', '어학', '토익', '비자', '비자연장', '신분증', 'hkid', '여권', '서류', '공증', '번역',
+    '교회', 'church', '예배', '찬양', '성가대']],
 ];
 const wholeOnly = k => k.startsWith('=') || k.length === 1 || (/^[\x00-\x7f]+$/.test(k) && k.length <= 3);
 
@@ -633,6 +639,11 @@ function selfTest() {
   // No keyword may look like a Korean numeral (it would be turned into a number before matching).
   eq(KEYWORDS.flatMap(([, , ks]) => ks).map(k => k.replace(/^=/, '')).filter(k => koNum(k) !== null && !NOT_NUMBERS.includes(k)), [], 'no numeral-looking keywords');
   eq(ps('이사 오백'), [T, [['이사', 500, 'expense', '주거', false]]], '이사 stays a word');
+  eq([cat('머리 깎았어'), cat('이발'), cat('머리'), cat('머리 아파서 약'), cat('바버샵'),
+      cat('십일조'), cat('감사헌금'), cat('셀모임 회비'), cat('교회 점심'), cat('교회')],
+     ['expense 쇼핑', 'expense 쇼핑', 'expense 쇼핑', 'expense 건강', 'expense 쇼핑',
+      'expense 기타', 'expense 기타', 'expense 기타', 'expense 식비', 'expense 기타'], 'haircut and church');
+  eq(ps('십일조 이천'), [T, [['십일조', 2000, 'expense', '기타', false]]], '십일조 is not a number');
   eq(ps('f45 300 1o1o 168'), [T, [['f45', 300, 'expense', '건강', false], ['1o1o', 168, 'expense', '공과금', false]]], 'codes with digits stay words');
   eq(ps('택시 80달러'), [T, [['택시', 80, 'expense', '교통', false]]], 'unit after digits');
   const hist = [{ type: 'expense', category: '쇼핑', memo: '다이소', createdAt: '2026-12-01' },

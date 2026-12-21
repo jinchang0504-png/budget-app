@@ -68,6 +68,7 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - Voice: the user reports that the mic and classification "all work" (2026-12-21). The device and the path (in-app or keyboard mic) weren't stated.
 - Word bank (2026-12-21): expanded for a Hong Kong resident starting office work (born 2002); the user approved the list in chat. It lives in `KEYWORDS` in index.html.
   - Decisions: gym/PT/protein → 건강; sportswear → 쇼핑; books → 여가; courses/CFA → 기타; laundry/cleaning → 주거; tax paid → 기타.
+  - The user gets haircuts and is a Christian. Haircut words (이발, 머리 깎았어, 바버 …) → 쇼핑; church giving (헌금, 십일조, 선교, 수련회, 셀모임 …) → 기타. A separate 헌금 category was offered but not added yet; it would need Code.gs `EXPENSE_CATS` changed and a redeploy for its budget.
   - Real words made only of numeral syllables go in `NOT_NUMBERS` (currently 이사).
 - Runs without the PC: the app is on GitHub Pages and the data is in Google. The PC is only needed for changes.
 - Next:
