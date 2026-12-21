@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8d9b5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15110d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="가계부">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<title>가계부</title>
+<style>
+/* Day = parchment, night = campfire. Follows the device's light/dark mode. */
+:root {
+  --paper: #e8d9b5; --ink: #2b1d12; --line: #5a3f26; --chip: #f1e5c8;
+  --sel: #7a2e1e; --on-sel: #f1e5c8; --btn: #7a2e1e; --on-btn: #f1e5c8; --btn-line: #2b1d12;
+  --good: #4f6b3a; --bad: #7a2e1e; --glow: none;
+  --bg-img: radial-gradient(ellipse at center, transparent 55%, #8a6a3e88 100%),
+            repeating-linear-gradient(17deg, #0000 0 3px, #6b4a2a0d 3px 4px);
+  --c0: #7a2e1e; --c1: #4f6b3a; --c2: #a77b3c; --c3: #3e5a6b; --c4: #8c5a7a; --c5: #5a4a3a; --c6: #b08d57; --c7: #6b6b4a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15110d; --ink: #e9dcc0; --line: #8a7552; --chip: #241c14;
+    --sel: #c9a24a; --on-sel: #15110d; --btn: #241c14; --on-btn: #f0c35a; --btn-line: #c9a24a;
+    --good: #8fc47a; --bad: #e07a5a; --glow: 0 0 18px #f0a83a44;
+    --bg-img: radial-gradient(ellipse at 50% 20%, #3a2a1a 0%, transparent 70%),
+              repeating-linear-gradient(-23deg, #0000 0 3px, #ffffff06 3px 4px);
+    --c0: #c9a24a; --c1: #7a8f5a; --c2: #a5523a; --c3: #5a7f8f; --c4: #9a7aa0; --c5: #6b5d4a; --c6: #d8b878; --c7: #8a8a5a;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--paper); }
+body {
+  margin: 0; min-height: 100vh; color: var(--ink); background: var(--paper) var(--bg-img); background-attachment: fixed;
+  font: 19px/1.35 'Gaegu', system-ui, sans-serif;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 84px);
+}
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+input { background: none; border: 0; outline: none; width: 100%; min-width: 0; }
+input::placeholder { color: var(--ink); opacity: .45; }
+[hidden] { display: none !important; }
+
+/* Hand-drawn look: the box behind the element is wobbled by an SVG filter; the text itself stays crisp. */
+.rough { position: relative; isolation: isolate; }
+.rough::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--b, transparent); border: 2px solid var(--bc, var(--line));
+  border-radius: var(--r, 9px 4px 8px 5px); filter: url(#rough);
+}
+
+.title { font: 38px/1 'East Sea Dokdo', cursive; text-align: center; margin: 4px 0 12px; font-weight: normal; }
+.field { display: flex; align-items: center; gap: 6px; padding: 10px 12px; min-height: 46px; --b: var(--chip); }
+.quick { margin-bottom: 10px; --r: 12px 6px 10px 8px; }
+
+.favs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: none; }
+.favs button { flex: none; padding: 6px 12px; min-height: 40px; font-size: 16px; --bc: var(--line); --r: 14px 8px 12px 9px;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+.seg { display: flex; gap: 10px; justify-content: center; margin: 4px 0 6px; }
+.seg button { padding: 4px 22px; min-height: 40px; --bc: var(--ink); --r: 4px 10px 5px 9px; }
+.seg button.on { --b: var(--ink); color: var(--paper); }
+
+.amount { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 2px 0 10px; }
+.amount span { font: 28px 'East Sea Dokdo', cursive; }
+.amount input { font: 72px/1 'East Sea Dokdo', cursive; text-align: center; width: 4ch; field-sizing: content; min-width: 1.5ch; max-width: 8ch; }
+
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.chips button { padding: 6px 0; min-height: 56px; font-size: 16px; line-height: 1.15; --b: var(--chip); }
+.chips button i { display: block; font-style: normal; font-size: 21px; filter: grayscale(1) sepia(.6) contrast(1.2); }
+.chips button.on { --b: var(--sel); --bc: var(--ink); color: var(--on-sel); }
+
+.row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 10px; }
+.row2 input[type=date] { width: 8.5em; }
+.favcheck { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 0 2px 12px; opacity: .85; }
+.favcheck input { width: 20px; height: 20px; accent-color: var(--sel); }
+
+.btn { display: block; width: 100%; padding: 6px; min-height: 54px; font: 34px/1 'East Sea Dokdo', cursive;
+  color: var(--on-btn); --b: var(--btn); --bc: var(--btn-line); --r: 6px 14px 8px 12px; }
+.btn::before { border-width: 3px; box-shadow: var(--glow); }
+.btn:disabled { opacity: .5; }
+.actions { display: grid; gap: 8px; }
+.ghost { color: var(--ink); --b: transparent; --bc: var(--line); font-size: 28px; }
+
+/* Summary */
+.month { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.month button { font-size: 22px; min-width: 44px; min-height: 44px; }
+.totals { padding: 12px 14px; margin-bottom: 10px; --b: var(--chip); }
+.line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.big { font: 30px/1.1 'East Sea Dokdo', cursive; }
+.inc { color: var(--good); } .exp { color: var(--bad); }
+.cmp { font-size: 16px; opacity: .8; text-align: right; }
+.donut { width: 150px; height: 150px; border-radius: 50%; margin: 6px auto 10px; position: relative; border: 3px solid var(--ink); filter: url(#rough); }
+.donut::after { content: ""; position: absolute; inset: 36px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); }
+.legend, .list { list-style: none; padding: 0; margin: 0 0 12px; }
+.legend li { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; padding: 2px 0; font-size: 17px; }
+.legend .sw { width: 12px; height: 12px; border-radius: 3px; }
+.legend small { opacity: .7; font-size: 14px; }
+.list li button { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; width: 100%; text-align: left; padding: 8px 2px; min-height: 44px;
+  border-bottom: 2px dashed color-mix(in srgb, var(--line) 50%, transparent); }
+.list .d { opacity: .65; font-size: 16px; }
+.list .m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { text-align: center; opacity: .6; padding: 14px 0; }
+.qtotal { font-size: 16px; opacity: .8; margin: -4px 2px 8px; }
+
+/* Settings */
+.set label { display: block; margin: 12px 0 4px; }
+.set p { font-size: 16px; opacity: .8; }
+.status { text-align: center; min-height: 1.4em; margin-top: 10px; }
+
+/* Bottom tab bar */
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around;
+  padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px); background: var(--paper); border-top: 2px solid var(--line); z-index: 5; }
+nav button { flex: 1; min-height: 48px; font-size: 18px; opacity: .6; }
+nav button.on { opacity: 1; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 76px);
+  display: flex; gap: 14px; align-items: center; padding: 10px 16px; max-width: calc(100% - 32px); z-index: 10;
+  background: var(--ink); color: var(--paper); border-radius: 10px 4px 9px 6px; font-size: 17px; }
+.toast button { text-decoration: underline; font-weight: 700; }
+
+/* Views: one at a time on phones; add + summary side by side on wide screens. */
+main { max-width: 480px; margin: 0 auto; }
+.view { display: none; }
+body[data-view=add] #add, body[data-view=sum] #sum, body[data-view=set] #set { display: block; }
+@media (min-width: 900px) {
+  main { max-width: 1000px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  body:not([data-view=set]) #add, body:not([data-view=set]) #sum { display: block; }
+  body[data-view=set] main { grid-template-columns: minmax(0, 480px); justify-content: center; }
+  nav button[data-view=sum] { display: none; }
+}
+</style>
+</head>
+<body data-view="add">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+</svg>
+
+<main>
+  <section id="add" class="view">
+    <h1 class="title" id="addTitle">오늘의 기록</h1>
+    <label class="rough field quick"><span aria-hidden="true">✎</span><input id="quick" placeholder="대충 입력 (예: MTR 12)" enterkeyhint="done" autocomplete="off"></label>
+    <div id="favs" class="favs"></div>
+    <div class="seg">
+      <button class="rough" data-type="expense">지출</button>
+      <button class="rough" data-type="income">수입</button>
+    </div>
+    <label class="amount"><span>HK$</span><input id="amount" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="금액"></label>
+    <div id="cats" class="chips"></div>
+    <div class="row2">
+      <label class="rough field"><input id="memo" placeholder="메모 (선택)" autocomplete="off"></label>
+      <label class="rough field"><input id="date" type="date" aria-label="날짜"></label>
+    </div>
+    <label class="favcheck" id="favRow"><input type="checkbox" id="asFav"> ☆ 즐겨찾기에도 추가</label>
+    <div class="actions">
+      <button id="save" class="rough btn">기록하기</button>
+      <button id="del" class="rough btn ghost" hidden>삭제</button>
+      <button id="cancel" class="rough btn ghost" hidden>취소</button>
+    </div>
+  </section>
+
+  <section id="sum" class="view">
+    <div class="month">
+      <button id="prev" aria-label="이전 달">◀</button>
+      <h1 class="title" id="monthLabel"></h1>
+      <button id="next" aria-label="다음 달">▶</button>
+    </div>
+    <div class="rough totals">
+      <div class="line"><span>수입</span><span class="big inc" id="tInc"></span></div>
+      <div class="line"><span>지출</span><span class="big exp" id="tExp"></span></div>
+      <div class="cmp" id="tCmp"></div>
+      <div class="line"><span>잔액</span><span class="big" id="tBal"></span></div>
+    </div>
+    <div class="donut" id="donut"></div>
+    <ul class="legend" id="legend"></ul>
+    <label class="rough field"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
+    <p class="qtotal" id="qtotal"></p>
+    <ul class="list" id="list"></ul>
+  </section>
+
+  <section id="set" class="view set">
+    <h1 class="title">설정</h1>
+    <p>Google Apps Script 주소와 토큰을 한 번만 넣으면 돼. 이 기기에만 저장되고 다른 데는 안 올라가.</p>
+    <label for="url">Apps Script 주소</label>
+    <div class="rough field"><input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"></div>
+    <label for="token">토큰</label>
+    <div class="rough field"><input id="token" type="password" autocomplete="off"></div>
+    <div style="height:16px"></div>
+    <button id="test" class="rough btn">저장 · 연결 테스트</button>
+    <div class="status" id="status"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-view="add">입력</button>
+  <button data-view="sum">요약</button>
+  <button data-view="set">설정</button>
+</nav>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
+
+<script>
+// ---------- Categories and keyword table ----------
+const CATS = {
+  expense: [['식비', '🍖'], ['교통', '🐎'], ['쇼핑', '🎒'], ['주거', '🏕'], ['공과금', '🔥'], ['건강', '🌿'], ['여가', '🎲'], ['기타', '📦']],
+  income: [['급여', '💰'], ['기타', '📦']],
+};
+const ICON = Object.fromEntries([...CATS.expense, ...CATS.income]);
+// First match wins. One-letter keywords must match a whole word; longer ones match anywhere in a word.
+const KEYWORDS = [
+  ['income', '급여', ['월급', '급여', 'salary', '보너스', 'bonus']],
+  ['expense', '교통', ['mtr', '지하철', '버스', 'bus', '택시', 'taxi', 'uber', '우버', '페리', 'ferry', '트램', 'tram', '미니버스', '옥토퍼스', 'octopus']],
+  ['expense', '식비', ['점심', '저녁', '아침', '밥', '커피', 'coffee', '스벅', '스타벅스', 'starbucks', '맥도날드', 'mcd', '세븐', '7-11', '편의점', '마트', '식당', '배달', 'foodpanda', 'deliveroo', '간식', '빵', '차찬텡']],
+  ['expense', '주거', ['월세', 'rent', '관리비', '집세']],
+  ['expense', '공과금', ['전기', '가스', '수도', '통신', '핸드폰', '휴대폰', '인터넷', 'clp', 'hkelectric', 'towngas']],
+  ['expense', '건강', ['약', '병원', '약국', 'clinic', '치과', '진료', '왓슨스', 'watsons', 'mannings']],
+  ['expense', '여가', ['영화', '게임', '술', '맥주', '넷플릭스', 'netflix', '스포티파이', 'spotify', '노래방', '여행']],
+  ['expense', '쇼핑', ['옷', '쇼핑', '유니클로', 'uniqlo', '타오바오', 'taobao', 'hktvmall', '아마존', 'amazon', '이케아', 'ikea']],
+];
+
+// ---------- Pure logic (covered by the ?test self-check) ----------
+function todayStr(d = new Date()) {
+  const t = new Date(d); t.setMinutes(t.getMinutes() - t.getTimezoneOffset());
+  return t.toISOString().slice(0, 10);
+}
+function shiftDate(s, n) { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function shiftMonth(m, n) { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); }
+const round2 = x => Math.round(x * 100) / 100;
+const byNewest = (a, b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt));
+const wordsOf = s => String(s).toLowerCase().split(/\s+/).filter(w => w && !/^[\x00-\x7f]$/.test(w));
+
+// Rough text ("어제 점심 45.5", "MTR 12") -> form values. Never saves anything itself.
+function guess(text, rows, today = todayStr()) {
+  const out = { type: 'expense', amount: '', category: '', memo: '', date: today };
+  let t = ' ' + String(text).replace(/HK\$|HKD|\$|불|달러|元|蚊/gi, ' ') + ' ';
+  for (const [w, n] of [['오늘', 0], ['어제', 1], ['그저께', 2], ['그제', 2]]) {
+    if (t.includes(w)) { out.date = shiftDate(today, -n); t = t.replace(w, ' '); break; }
+  }
+  // The last standalone number is the amount ("7-11 30" -> 30, not 7).
+  const nums = [...t.matchAll(/(?<![\w.-])\d[\d,]*(?:\.\d+)?(?![\w.-])/g)];
+  if (nums.length) {
+    const m = nums[nums.length - 1];
+    out.amount = m[0].replace(/,/g, '');
+    t = t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length);
+  }
+  out.memo = t.replace(/\s+/g, ' ').trim();
+  const words = wordsOf(out.memo);
+  if (!words.length) return out;
+
+  // 1. History: categories the user picked before for any of these words.
+  const hits = {};
+  for (const r of rows) {
+    if (!r.category || !wordsOf(r.memo).some(w => words.includes(w))) continue;
+    const h = hits[r.type + '|' + r.category] ||= { n: 0, last: '' };
+    h.n++; if (String(r.createdAt) > h.last) h.last = String(r.createdAt);
+  }
+  const best = Object.entries(hits).sort((a, b) => b[1].n - a[1].n || b[1].last.localeCompare(a[1].last))[0];
+  if (best) { [out.type, out.category] = best[0].split('|'); return out; }
+
+  // 2. Built-in keyword table. 3. Otherwise leave the category empty for the user to pick.
+  for (const [type, cat, keys] of KEYWORDS) {
+    if (keys.some(k => k.length === 1 ? words.includes(k) : words.some(w => w.includes(k)))) {
+      out.type = type; out.category = cat; return out;
+    }
+  }
+  return out;
+}
+
+function summarize(rows, month) {
+  const r = rows.filter(x => x.date.startsWith(month));
+  const s = { income: 0, expense: 0, byCat: {}, rows: r.sort(byNewest) };
+  for (const x of r) {
+    s[x.type] += x.amount;
+    if (x.type === 'expense') s.byCat[x.category] = (s.byCat[x.category] || 0) + x.amount;
+  }
+  s.income = round2(s.income); s.expense = round2(s.expense); s.balance = round2(s.income - s.expense);
+  for (const k in s.byCat) s.byCat[k] = round2(s.byCat[k]);
+  return s;
+}
+
+// Percent change vs last month; null when last month had nothing to compare to.
+const pct = (cur, prev) => prev ? Math.round((cur - prev) / prev * 100) : null;
+function compare(cur, prev) {
+  const byCat = {};
+  for (const k in cur.byCat) byCat[k] = pct(cur.byCat[k], prev.byCat[k]);
+  return { expense: pct(cur.expense, prev.expense), byCat };
+}
+
+function search(rows, q) {
+  q = q.trim().toLowerCase();
+  const r = rows.filter(x => String(x.memo).toLowerCase().includes(q) || x.category.toLowerCase().includes(q)).sort(byNewest);
+  const total = round2(r.reduce((a, x) => a + (x.type === 'expense' ? -x.amount : x.amount), 0));
+  return { rows: r, total };
+}
+
+// ---------- Self-check: open index.html?test ----------
+function selfTest() {
+  const eq = (a, b, name) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(name + ': got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b)); };
+  const T = '2026-12-21';
+  const g = (s, rows = []) => { const o = guess(s, rows, T); return [o.type, o.category, o.amount, o.date, o.memo]; };
+  eq(g('MTR 12'), ['expense', '교통', '12', T, 'MTR'], 'mtr');
+  eq(g('어제 점심 45.5'), ['expense', '식비', '45.5', '2026-12-20', '점심'], 'yesterday lunch');
+  eq(g('월급 20,000'), ['income', '급여', '20000', T, '월급'], 'salary');
+  eq(g('7-11 30'), ['expense', '식비', '30', T, '7-11'], '7-11 keeps its digits');
+  eq(g('HK$12 버스'), ['expense', '교통', '12', T, '버스'], 'currency prefix');
+  eq(g('블라블라 5'), ['expense', '', '5', T, '블라블라'], 'unknown word');
+  eq(g('약속 200'), ['expense', '', '200', T, '약속'], 'one-letter keyword needs a whole word');
+  eq(g('약 30'), ['expense', '건강', '30', T, '약'], 'one-letter keyword as a word');
+  const hist = [{ type: 'expense', category: '여가', memo: 'mtr', createdAt: '2026-12-01' },
+                { type: 'expense', category: '여가', memo: 'MTR 놀러', createdAt: '2026-12-02' },
+                { type: 'expense', category: '교통', memo: 'mtr', createdAt: '2026-12-03' }];
+  eq(g('MTR 12', hist), ['expense', '여가', '12', T, 'MTR'], 'history beats table, most frequent wins');
+
+  const rows = [
+    { id: 1, date: '2026-12-01', type: 'income', amount: 20000, category: '급여', memo: '', createdAt: '1' },
+    { id: 2, date: '2026-12-05', type: 'expense', amount: 45.5, category: '식비', memo: '점심', createdAt: '2' },
+    { id: 3, date: '2026-12-06', type: 'expense', amount: 0.1, category: '식비', memo: '', createdAt: '3' },
+    { id: 4, date: '2026-12-07', type: 'expense', amount: 12, category: '교통', memo: 'MTR', createdAt: '4' },
+    { id: 5, date: '2026-11-03', type: 'expense', amount: 40, category: '식비', memo: '점심 회식', createdAt: '5' },
+  ];
+  const dec = summarize(rows, '2026-12'), nov = summarize(rows, '2026-11');
+  eq([dec.income, dec.expense, dec.balance, dec.byCat], [20000, 57.6, 19942.4, { '교통': 12, '식비': 45.6 }], 'summarize');
+  eq(dec.rows.map(r => r.id), [4, 3, 2, 1], 'newest first');
+  eq(compare(dec, nov), { expense: 44, byCat: { '교통': null, '식비': 14 } }, 'compare');
+  eq(search(rows, '점심').rows.map(r => r.id), [2, 5], 'search across months');
+  eq(search(rows, '점심').total, -85.5, 'search total');
+  eq([shiftMonth('2026-01', -1), shiftMonth('2026-12', 1)], ['2025-12', '2027-01'], 'shiftMonth');
+}
+
+// ---------- App ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const uuid = () => crypto.randomUUID();
+
+let data = JSON.parse(localStorage.cache || '{"tx":[],"fav":[]}');
+const form = { type: 'expense', category: '', editing: null };
+let month = todayStr().slice(0, 7);
+
+async function api(body) {
+  const url = localStorage.url, token = localStorage.token;
+  if (!url) throw new Error('설정에서 주소를 넣어줘');
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token, ...body }) });
+  const out = await res.json();
+  if (out.error) throw new Error(out.error === 'unauthorized' ? '토큰이 틀렸어' : out.error);
+  return out;
+}
+function persist() { localStorage.cache = JSON.stringify(data); render(); }
+async function refresh() {
+  if (!localStorage.url) return;
+  try { data = await api({ action: 'list' }); persist(); } catch (e) { toast('불러오기 실패: ' + e.message); }
+}
+
+let toastTimer;
+function toast(msg, actLabel, act) {
+  $('toastMsg').textContent = msg;
+  $('toastAct').hidden = !act; $('toastAct').textContent = actLabel || '';
+  $('toastAct').onclick = () => { $('toast').hidden = true; act(); };
+  $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, act ? 5000 : 2500);
+}
+
+function show(view) {
+  document.body.dataset.view = view;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  scrollTo(0, 0);
+}
+
+// --- Add / edit form ---
+function renderForm() {
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.type === form.type));
+  $('cats').innerHTML = CATS[form.type].map(([c, i]) =>
+    `<button class="rough${c === form.category ? ' on' : ''}" data-cat="${c}"><i>${i}</i>${c}</button>`).join('');
+  const editing = !!form.editing;
+  $('addTitle').textContent = editing ? '기록 수정' : '오늘의 기록';
+  $('save').textContent = editing ? '수정하기' : '기록하기';
+  $('del').hidden = $('cancel').hidden = !editing;
+  $('favRow').hidden = editing;
+}
+function setType(t) {
+  form.type = t;
+  if (!CATS[t].some(([c]) => c === form.category)) form.category = '';
+  renderForm();
+}
+function resetForm() {
+  Object.assign(form, { type: 'expense', category: '', editing: null });
+  $('amount').value = $('memo').value = $('quick').value = '';
+  $('date').value = todayStr(); $('asFav').checked = false;
+  renderForm();
+}
+function fill(o) {
+  form.type = o.type; form.category = o.category || '';
+  $('amount').value = o.amount; $('memo').value = o.memo || ''; $('date').value = o.date || todayStr();
+  renderForm();
+}
+function edit(tx) {
+  form.editing = tx;
+  fill(tx); show('add');
+}
+
+async function save() {
+  const amount = parseFloat(String($('amount').value).replace(/,/g, ''));
+  if (!(amount > 0)) return toast('금액을 넣어줘');
+  if (!form.category) return toast('카테고리를 골라줘');
+  const old = form.editing;
+  const tx = { id: old ? old.id : uuid(), date: $('date').value || todayStr(), type: form.type, amount,
+    category: form.category, memo: $('memo').value.trim(), createdAt: old ? old.createdAt : new Date().toISOString() };
+  $('save').disabled = true;
+  try {
+    await api({ action: old ? 'update' : 'add', tx });
+    data.tx = data.tx.filter(x => x.id !== tx.id).concat(tx);
+    if ($('asFav').checked) {
+      const label = prompt('즐겨찾기 이름', tx.memo || tx.category);
+      if (label) {
+        const fav = { id: uuid(), label: label.trim(), type: tx.type, amount: tx.amount, category: tx.category, memo: tx.memo };
+        await api({ action: 'favAdd', fav });
+        data.fav.push(fav);
+      }
+    }
+    persist();
+    toast(`${old ? '수정됨' : '기록됨'} · HK$${fmt(amount)} ${tx.category}`);
+    resetForm();
+    if (old) show('sum');
+  } catch (e) {
+    toast('저장 실패: ' + e.message); // the form keeps its values so nothing is lost
+  } finally {
+    $('save').disabled = false;
+  }
+}
+
+async function del() {
+  const tx = form.editing;
+  if (!tx || !confirm(`${tx.category} HK$${fmt(tx.amount)} 기록을 지울까?`)) return;
+  try {
+    await api({ action: 'delete', id: tx.id });
+    data.tx = data.tx.filter(x => x.id !== tx.id); persist();
+    resetForm(); show('sum'); toast('삭제됨');
+  } catch (e) { toast('삭제 실패: ' + e.message); }
+}
+
+// --- Favorites: tap = add now, long-press = delete ---
+function renderFavs() {
+  $('favs').innerHTML = data.fav.map(f => `<button class="rough" data-fav="${esc(f.id)}">${ICON[f.category] || ''} ${esc(f.label)} ${fmt(f.amount)}</button>`).join('');
+}
+async function quickAdd(f) {
+  const tx = { id: uuid(), date: todayStr(), type: f.type, amount: f.amount, category: f.category, memo: f.memo || f.label, createdAt: new Date().toISOString() };
+  try {
+    await api({ action: 'add', tx });
+    data.tx.push(tx); persist();
+    toast(`기록됨 · ${f.label} HK$${fmt(f.amount)}`, '되돌리기', async () => {
+      try { await api({ action: 'delete', id: tx.id }); data.tx = data.tx.filter(x => x.id !== tx.id); persist(); toast('되돌림'); }
+      catch (e) { toast('되돌리기 실패: ' + e.message); }
+    });
+  } catch (e) { toast('저장 실패: ' + e.message); }
+}
+async function delFav(f) {
+  if (!confirm(`즐겨찾기 "${f.label}"를 지울까?`)) return;
+  try { await api({ action: 'favDelete', id: f.id }); data.fav = data.fav.filter(x => x.id !== f.id); persist(); }
+  catch (e) { toast('삭제 실패: ' + e.message); }
+}
+let pressTimer, longPressed = false;
+$('favs').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-fav]'); if (!b) return;
+  longPressed = false;
+  pressTimer = setTimeout(() => { longPressed = true; delFav(data.fav.find(f => f.id === b.dataset.fav)); }, 600);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('favs').addEventListener(ev, () => clearTimeout(pressTimer)));
+$('favs').addEventListener('contextmenu', e => e.preventDefault());
+$('favs').addEventListener('click', e => {
+  const b = e.target.closest('[data-fav]'); if (!b || longPressed) return;
+  quickAdd(data.fav.find(f => f.id === b.dataset.fav));
+});
+
+// --- Summary ---
+function renderSum() {
+  const [y, m] = month.split('-');
+  $('monthLabel').textContent = `${y}년 ${Number(m)}월`;
+  const cur = summarize(data.tx, month), prev = summarize(data.tx, shiftMonth(month, -1));
+  const cmp = compare(cur, prev);
+  const sign = p => p === null ? '' : (p > 0 ? '+' : '') + p + '%';
+  $('tInc').textContent = 'HK$ ' + fmt(cur.income);
+  $('tExp').textContent = 'HK$ ' + fmt(cur.expense);
+  $('tCmp').textContent = cmp.expense === null ? '' : `지난달보다 지출 ${sign(cmp.expense)}`;
+  $('tBal').textContent = 'HK$ ' + fmt(cur.balance);
+  $('tBal').className = 'big ' + (cur.balance < 0 ? 'exp' : 'inc');
+
+  const cats = Object.entries(cur.byCat).sort((a, b) => b[1] - a[1]);
+  let acc = 0;
+  const stops = cats.map(([, v], i) => { const a = acc; acc += v / cur.expense * 100; return `var(--c${i % 8}) ${a}% ${acc}%`; });
+  $('donut').style.background = stops.length ? `conic-gradient(${stops.join(',')})` : 'var(--chip)';
+  $('legend').innerHTML = cats.map(([c, v], i) => {
+    const d = cmp.byCat[c];
+    return `<li><span class="sw" style="background:var(--c${i % 8})"></span><span>${ICON[c] || ''} ${esc(c)} ${v / cur.expense < 0.01 ? "<1" : Math.round(v / cur.expense * 100)}%${d === null ? '' : ` <small>· ${sign(d)}</small>`}</span><span>${fmt(v)}</span></li>`;
+  }).join('');
+
+  const q = $('q').value.trim();
+  let list = cur.rows;
+  $('qtotal').textContent = '';
+  if (q) {
+    const r = search(data.tx, q);
+    list = r.rows;
+    $('qtotal').textContent = `${r.rows.length}건 · 합계 ${r.total < 0 ? '-' : ''}HK$ ${fmt(Math.abs(r.total))}`;
+  }
+  $('list').innerHTML = list.length ? list.map(x =>
+    `<li><button data-id="${esc(x.id)}"><span class="d">${q ? x.date.slice(2).replace(/-/g, '/') : x.date.slice(5).replace('-', '/')}</span>` +
+    `<span class="m">${ICON[x.category] || ''} ${esc(x.memo || x.category)}</span>` +
+    `<span class="${x.type === 'income' ? 'inc' : 'exp'}">${x.type === 'income' ? '+' : '-'}${fmt(x.amount)}</span></button></li>`).join('')
+    : `<li class="empty">${q ? '찾는 기록이 없어요' : '이번 달 기록이 없어요'}</li>`;
+}
+function render() { renderFavs(); renderSum(); }
+
+// --- Wiring ---
+document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setType(b.dataset.type); });
+$('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { form.category = b.dataset.cat; renderForm(); } });
+$('quick').addEventListener('change', e => { if (e.target.value.trim()) fill(guess(e.target.value, data.tx)); });
+$('save').onclick = save;
+$('del').onclick = del;
+$('cancel').onclick = () => { resetForm(); show('sum'); };
+$('prev').onclick = () => { month = shiftMonth(month, -1); renderSum(); };
+$('next').onclick = () => { month = shiftMonth(month, 1); renderSum(); };
+$('q').addEventListener('input', renderSum);
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id)); });
+$('test').onclick = async () => {
+  localStorage.url = $('url').value.trim(); localStorage.token = $('token').value.trim();
+  $('status').textContent = '확인 중…';
+  try { data = await api({ action: 'list' }); persist(); $('status').textContent = `✓ 연결됨 (기록 ${data.tx.length}건)`; }
+  catch (e) { $('status').textContent = '✗ ' + e.message; }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+if (location.search.includes('test')) {
+  try { selfTest(); document.title = 'TEST OK'; } catch (e) { document.title = 'TEST FAIL: ' + e.message; }
+}
+$('url').value = localStorage.url || ''; $('token').value = localStorage.token || '';
+resetForm(); render();
+show(localStorage.url ? 'add' : 'set');
+refresh();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
