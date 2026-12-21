@@ -70,7 +70,7 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
   - Decisions: gym/PT/protein → 건강; sportswear → 쇼핑; books → 여가; courses/CFA → 기타; laundry/cleaning → 주거; tax paid → 기타.
   - The user gets haircuts and is a Christian. Haircut words (이발, 머리 깎았어, 바버 …) → 쇼핑; church words (헌금, 십일조, 선교, 수련회, 셀모임, 교회, 예배 …) → the separate 헌금 category (🕊), added at the user's request. Code.gs `EXPENSE_CATS` includes 헌금; redeployed as version 4 of the same deployment.
   - Real words made only of numeral syllables go in `NOT_NUMBERS` (currently 이사).
-- Calendar tab (2026-12-21, user's design choices): the tabs are 입력 · 달력 · 요약 · 세금. Each day cell shows that day's spending and gets darker the more was spent (square-root scale, so one rent day doesn't wash out the rest); a green dot marks income. Tapping a day opens a popup with that day's entries (tap one to edit, or "＋ 이 날 기록"). Weeks start on Sunday. The calendar shares the month with 요약.
+- Calendar tab (2026-12-21, user's design choices): the tabs are 입력 · 달력 · 요약 · 세금. Each day cell shows that day's spending and gets darker the more was spent (square-root scale, so one rent day doesn't wash out the rest); a green dot marks income. Tapping a day shows that day's entries in a panel above the calendar; there's no popup, so tapping another day swaps it. The user changed this from a popup. Tap an entry to edit it, or use "＋ 이 날 기록". In the current month the panel starts on today. Weeks start on Sunday. The calendar shares the month with 요약.
 - Runs without the PC: the app is on GitHub Pages and the data is in Google. The PC is only needed for changes.
 - Next:
   1. The user sets the monthly budget in ⚙ (currently 0, so 불씨 asks for one).

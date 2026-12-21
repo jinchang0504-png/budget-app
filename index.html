@@ -181,13 +181,11 @@ main { max-width: 480px; margin: 0 auto; }
 .cal .day .dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
 .cal .blank { min-height: 54px; }
 @media (prefers-color-scheme: dark) { .cal .wd.sat, .cal .day.sat .n { color: #8ab4e0; } }
-.modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px;
-  background: rgba(0, 0, 0, .45); }
-.sheet { width: 100%; max-width: 420px; max-height: 78vh; overflow-y: auto; padding: 16px 14px; --b: var(--paper); --bc: var(--ink); }
-.sheet .title { margin-bottom: 4px; }
-.sheet .list { margin-top: 8px; }
-.sheet .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-.sheet .row button { min-height: 46px; font-size: 22px; }
+.cal .day.picked { box-shadow: 0 0 0 3px var(--sel); }
+.daypanel { padding: 10px 12px; margin-bottom: 10px; --b: var(--chip); }
+.daypanel h2 { font: 28px/1 'East Sea Dokdo', cursive; margin: 2px 0 4px; font-weight: normal; }
+.daypanel .list { margin: 6px 0 8px; }
+.daypanel .addday { font-size: 18px; text-decoration: underline; min-height: 36px; }
 
 /* Tax */
 .tax .field { width: 220px; margin: 2px auto 10px; }
@@ -278,9 +276,15 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <h1 class="title" id="calLabel"></h1>
       <button id="calNext" aria-label="다음 달">▶</button>
     </div>
+    <div class="rough daypanel" id="dayPanel" hidden>
+      <h2 id="dayTitle"></h2>
+      <div class="small" id="dayTotals"></div>
+      <ul class="list" id="dayList"></ul>
+      <button class="addday" id="dayAdd">＋ 이 날 기록</button>
+    </div>
     <div class="calsum" id="calSum"></div>
     <div class="cal" id="calGrid"></div>
-    <p class="small">날짜를 누르면 그날 내역 · 진할수록 많이 쓴 날 · <span style="color:var(--good)">●</span> 수입</p>
+    <p class="small">날짜를 누르면 위에 그날 내역 · 진할수록 많이 쓴 날 · <span style="color:var(--good)">●</span> 수입</p>
   </section>
 
   <section id="sum" class="view">
@@ -356,17 +360,6 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
   <button data-view="sum">요약</button>
   <button data-view="tax">세금</button>
 </nav>
-<div class="modal" id="dayModal" hidden>
-  <div class="sheet rough" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
-    <h2 class="title" id="dayTitle"></h2>
-    <div class="small" id="dayTotals"></div>
-    <ul class="list" id="dayList"></ul>
-    <div class="row">
-      <button class="rough btn" id="dayAdd">＋ 이 날 기록</button>
-      <button class="rough btn ghost" id="dayClose">닫기</button>
-    </div>
-  </div>
-</div>
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script>
@@ -1204,8 +1197,10 @@ $('favList').addEventListener('change', async e => {
 $('favList').addEventListener('click', e => { const id = e.target.dataset.delfav; if (id) delFav(data.fav.find(x => x.id === id)); });
 
 // --- Calendar ---
+let pickedDay = null;
 function renderCal() {
   const [y, m] = month.split('-');
+  if (!pickedDay || !pickedDay.startsWith(month)) pickedDay = todayStr().startsWith(month) ? todayStr() : null;
   $('calLabel').textContent = `${y}년 ${Number(m)}월`;
   const cells = calendarCells(data.tx, month), days = cells.filter(Boolean), today = todayStr();
   const max = Math.max(0, ...days.map(c => c.expense));
@@ -1216,14 +1211,16 @@ function renderCal() {
     + cells.map(c => {
       if (!c) return '<div class="blank"></div>';
       const h = heat(c.expense, max);
-      const cls = ['day', c.weekday === 0 ? 'sun' : c.weekday === 6 ? 'sat' : '', h > 55 ? 'hot' : '', c.date === today ? 'today' : ''].filter(Boolean).join(' ');
+      const cls = ['day', c.weekday === 0 ? 'sun' : c.weekday === 6 ? 'sat' : '', h > 55 ? 'hot' : '', c.date === today ? 'today' : '', c.date === pickedDay ? 'picked' : ''].filter(Boolean).join(' ');
       return `<button class="${cls}" data-date="${c.date}" style="--heat:${h}%" aria-label="${c.day}일 지출 ${fmt(c.expense)}">`
         + `<span class="n">${c.day}</span><span class="a">${c.expense ? fmt(Math.round(c.expense)) : ''}</span>${c.income ? '<span class="dot"></span>' : ''}</button>`;
     }).join('');
+  renderDay();
 }
-let openDayDate = null;
-function openDay(date) {
-  openDayDate = date;
+function renderDay() {
+  const date = pickedDay;
+  $('dayPanel').hidden = !date;
+  if (!date) return;
   const d = new Date(date + 'T00:00:00Z'), r = data.tx.filter(x => x.date === date).sort(byNewest);
   const exp = round2(r.filter(x => x.type === 'expense').reduce((a, x) => a + x.amount, 0));
   const inc = round2(r.filter(x => x.type === 'income').reduce((a, x) => a + x.amount, 0));
@@ -1234,11 +1231,9 @@ function openDay(date) {
     + `<span class="${x.type === 'income' ? 'inc' : 'exp'}">${x.type === 'income' ? '+' : '-'}${fmt(x.amount)}</span>`
     + `<small>${esc(x.category)}${String(x.id).startsWith('auto-') ? ' · 자동' : ''} · 누르면 수정</small></button></li>`).join('')
     : '<li class="empty">이날은 기록이 없어요</li>';
-  $('dayModal').hidden = false;
 }
-function closeDay() { $('dayModal').hidden = true; openDayDate = null; }
 
-function render() { renderFavs(); renderSum(); renderCal(); drawBuddy(); if (openDayDate) openDay(openDayDate); }
+function render() { renderFavs(); renderSum(); renderCal(); drawBuddy(); }
 
 // --- Wiring ---
 document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
@@ -1261,12 +1256,13 @@ $('prev').onclick = () => { month = shiftMonth(month, -1); renderSum(); renderCa
 $('next').onclick = () => { month = shiftMonth(month, 1); renderSum(); renderCal(); };
 $('calPrev').onclick = () => { month = shiftMonth(month, -1); renderCal(); renderSum(); };
 $('calNext').onclick = () => { month = shiftMonth(month, 1); renderCal(); renderSum(); };
-$('calGrid').addEventListener('click', e => { const b = e.target.closest('[data-date]'); if (b) openDay(b.dataset.date); });
-$('dayList').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; const tx = data.tx.find(x => String(x.id) === b.dataset.id); closeDay(); edit(tx); });
-$('dayClose').onclick = closeDay;
-$('dayModal').addEventListener('click', e => { if (e.target === $('dayModal')) closeDay(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dayModal').hidden) closeDay(); });
-$('dayAdd').onclick = () => { const d = openDayDate; closeDay(); resetForm(); $('date').value = d; $('manual').hidden = false; show('add'); $('manual').scrollIntoView({ behavior: 'smooth' }); };
+$('calGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-date]'); if (!b) return;
+  pickedDay = b.dataset.date; renderCal();
+  $('dayPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+$('dayList').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id)); });
+$('dayAdd').onclick = () => { const d = pickedDay; resetForm(); $('date').value = d; $('manual').hidden = false; show('add'); $('manual').scrollIntoView({ behavior: 'smooth' }); };
 $('q').addEventListener('input', renderSum);
 $('list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id)); });
 $('test').onclick = async () => {
