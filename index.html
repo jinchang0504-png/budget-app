@@ -91,6 +91,8 @@ body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax
 /* sideways swipes change the month, so the browser may only scroll these vertically */
 body:is([data-view=cal], [data-view=sum]) :is(main, .camp) { touch-action: pan-y; }
 html, body { overscroll-behavior-x: none; }
+/* sliding content must never widen the page (on iPhone that shifts the whole view, backdrop included) */
+html, body, main { overflow-x: clip; }
 .taxin { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tax .taxin .field { width: auto; margin: 2px 0 4px; }
 .taxcards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
@@ -146,6 +148,7 @@ body {
 .mic small { font-size: 13px; margin-top: 2px; }
 .mic.on { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.07); } }
+.langchip { display: block; margin: 0 auto 4px; padding: 1px 12px; min-height: 28px; font-size: 14px; --b: var(--chip); --r: 12px 6px 10px 7px; }
 .says { min-height: 24px; font-size: 17px; opacity: .8; margin-bottom: 6px; }
 .typebox { display: flex; gap: 8px; margin-bottom: 8px; }
 .typebox .field { flex: 1; }
@@ -307,6 +310,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     </div>
 
     <button class="mic rough" id="mic"><span aria-hidden="true">🎙</span><small id="micLbl">눌러서 말하기</small></button>
+    <button class="langchip rough" id="micLang"></button>
     <div class="says" id="says"></div>
     <div class="typebox" id="typebox" hidden>
       <label class="rough field"><input id="typed" placeholder="예: 점심 45 커피 30" enterkeyhint="done" autocomplete="off"></label>
@@ -514,6 +518,18 @@ const KEYWORDS = [
     '강의', '수업', '학원', '자격증', '시험', '시험비', 'cfa', '어학', '토익', '비자', '비자연장', '신분증', 'hkid', '여권', '서류', '공증', '번역']],
   ['expense', '헌금', ['교회', 'church', '예배', '찬양', '성가대']],
 ];
+// English words, for when the mic listens in English.
+KEYWORDS.push(
+  ['income', '급여', ['paycheck', 'payday', '=pay', 'wage', 'wages', 'payroll']],
+  ['expense', '헌금', ['offering', 'tithe', 'tithes', 'donation', 'church']],
+  ['expense', '식비', ['breakfast', 'brunch', 'supper', 'meal', 'snack', 'snacks', 'groceries', 'grocery', 'supermarket', 'wellcome', 'parknshop', '=food', 'drink', '=tea', 'boba', 'beer', 'restaurant', 'takeaway', 'takeout', 'mcdonald', 'mcdonalds', 'kfc', 'sushi', 'ramen', 'noodles', 'rice', 'bakery', 'bread', 'water', 'juice', '7-11']],
+  ['expense', '교통', ['=bus', 'minibus', 'ferry', 'tram', '=mtr', 'train', 'octopus', 'transport', 'fare', 'parking', 'petrol', 'gas', 'flight', 'airport']],
+  ['expense', '주거', ['rent', 'rental', 'landlord', 'mortgage']],
+  ['expense', '공과금', ['electricity', 'electric', '=clp', 'phone', 'mobile', 'internet', 'wifi', 'broadband', 'utilities', 'utility', 'netflix', 'spotify', 'subscription', 'icloud']],
+  ['expense', '건강', ['=gym', 'fitness', 'doctor', 'clinic', 'dentist', 'medicine', 'pharmacy', 'watsons', 'mannings', 'hospital', 'vitamin', 'vitamins', 'haircut', 'barber', 'salon']],
+  ['expense', '여가', ['movie', 'cinema', 'concert', 'games', 'karaoke', '=ktv', '=bar', 'drinks', 'hiking', 'trip', 'travel', 'hotel', 'party', 'books']],
+  ['expense', '쇼핑', ['shopping', 'clothes', 'shoes', 'shirt', 'uniqlo', 'muji', 'ikea', 'daiso', 'amazon', 'taobao', 'gift', 'present', 'cosmetics', 'skincare']],
+);
 const wholeOnly = k => k.startsWith('=') || k.length === 1 || (/^[\x00-\x7f]+$/.test(k) && k.length <= 3);
 
 // ---------- Pure logic (covered by the ?test self-check) ----------
@@ -582,19 +598,55 @@ function categorize(memo, rows) {
   return null;
 }
 
-// What was said ("어제 점심 사십오 점 오 커피 삼십") -> date + items. Never saves anything itself.
+const EN_NUM = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11,
+  twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+// English number words to digits: "thirty five", "twelve point five", "a hundred and twenty", "2 thousand", "1.5k".
+function englishNumbers(text) {
+  text = text.replace(/(\d+(?:\.\d+)?)\s*(?:k|thousand)\b/gi, (m, a) => String(Math.round(a * 1000)))
+             .replace(/(\d+(?:\.\d+)?)\s*hundred\b/gi, (m, a) => String(Math.round(a * 100)));
+  const toks = text.split(/\s+/).filter(Boolean), out = [];
+  const val = w => { w = w.toLowerCase(); if (w in EN_NUM) return EN_NUM[w]; const p = w.split('-'); return p.length === 2 && p.every(x => x in EN_NUM) ? EN_NUM[p[0]] + EN_NUM[p[1]] : null; };
+  const mul = w => ({ hundred: 100, thousand: 1000 })[String(w).toLowerCase()];
+  const isA = (t, next) => /^an?$/i.test(t) && next && mul(next);
+  for (let i = 0; i < toks.length; i++) {
+    if (val(toks[i]) === null && !isA(toks[i], toks[i + 1])) { out.push(toks[i]); continue; }
+    let total = 0, cur = 0, used = false;
+    for (; i < toks.length; i++) {
+      const t = toks[i], v = val(t), m = mul(t);
+      if (v !== null) { cur += v; used = true; }
+      else if (m === 100) cur = (cur || 1) * 100;
+      else if (m === 1000) { total += (cur || 1) * 1000; cur = 0; }
+      else if (isA(t, toks[i + 1])) continue;
+      else if (/^and$/i.test(t) && used && toks[i + 1] && val(toks[i + 1]) !== null && (total + cur) >= 100) continue;
+      else break;
+    }
+    let n = String(total + cur);
+    if (toks[i] && /^point$/i.test(toks[i]) && toks[i + 1] && val(toks[i + 1]) !== null && val(toks[i + 1]) < 10) {
+      n += '.'; i++;
+      while (toks[i] && val(toks[i]) !== null && val(toks[i]) < 10) n += val(toks[i++]);
+    }
+    out.push(n); i--;
+  }
+  return out.join(' ');
+}
+// English filler around a memo is dropped: "coffee for 30" -> coffee, "spent 50 on lunch" -> lunch.
+const EN_FILLER = /(^|\s)(?:for|and|at|on|in|was|were|is|it|cost|costs|spent|paid|pay|bought|got|i|my|the|a|an|of|to|about|around)(?=\s|$)/gi;
+
+// What was said ("어제 점심 사십오 점 오 커피 삼십" or "yesterday lunch forty five") -> date + items. Never saves anything itself.
 function parseSpeech(text, rows, today = todayStr()) {
   // Unit words only count right after a number, so "불고기" keeps its 불.
-  const units = '불|달러|원|元|蚊';
+  const units = '불|달러|원|元|蚊|dollars?|bucks?|hkd';
   let t = String(text).replace(/HK\$|HKD|\$/gi, ' ').replace(new RegExp(`([영공일이삼사오육칠팔구십백천만])(?:${units})(?=\\s|$)`, 'g'), '$1 ');
-  t = ' ' + normalizeNumbers(t).replace(new RegExp(`(\\d)\\s*(?:${units})`, 'g'), '$1 ') + ' ';
+  t = ' ' + normalizeNumbers(englishNumbers(t)).replace(new RegExp(`(\\d)\\s*(?:${units})(?![a-z])`, 'gi'), '$1 ') + ' ';
   let date = today;
-  for (const [w, n] of [['오늘', 0], ['어제', 1], ['그저께', 2], ['그제', 2]]) {
-    if (t.includes(w)) { date = shiftDate(today, -n); t = t.replace(w, ' '); break; }
+  for (const [w, n] of [['오늘', 0], ['어제', 1], ['그저께', 2], ['그제', 2], ['the day before yesterday', 2], ['day before yesterday', 2], ['yesterday', 1], ['today', 0], ['tonight', 0]]) {
+    const at = t.toLowerCase().indexOf(w);
+    if (at >= 0) { date = shiftDate(today, -n); t = t.slice(0, at) + ' ' + t.slice(at + w.length); break; }
   }
   // Standalone numbers only, so "7-11" stays part of the memo.
   const nums = [...t.matchAll(/(?<![\w.-])\d[\d,]*(?:\.\d+)?(?![\w.-])/g)];
-  const clean = s => s.replace(/\s+/g, ' ').replace(/^[,.\s]+|[,.\s]+$/g, '').trim();
+  const clean = s => s.replace(/\s+/g, ' ').replace(/^[,.\s]+|[,.\s]+$/g, '').trim().replace(EN_FILLER, ' ').replace(/\s+/g, ' ').trim();
   const make = (memo, amount) => {
     const c = categorize(memo, rows);
     return { memo, amount, type: c ? c.type : 'expense', category: c ? c.category : '기타', unknown: !c, noAmount: !amount };
@@ -1419,6 +1471,16 @@ function selfTest() {
   eq(ps('사십오점오 커피'), [T, [['커피', 45.5, 'expense', '식비', false]]], 'glued decimal');
   eq(parseSpeech('택시', [], T).items[0].noAmount, true, 'no amount');
   eq(ps('불고기 삼십불'), [T, [['불고기', 30, 'expense', '식비', false]]], 'unit only after a number');
+  // English (mic set to 🌐 English)
+  eq(ps('coffee 30'), [T, [['coffee', 30, 'expense', '식비', false]]], 'en digits');
+  eq(ps('yesterday lunch forty five point five and coffee thirty dollars'), ['2026-12-20', [['lunch', 45.5, 'expense', '식비', false], ['coffee', 30, 'expense', '식비', false]]], 'en words, two items, yesterday');
+  eq(ps('taxi for one hundred and twenty bucks'), [T, [['taxi', 120, 'expense', '교통', false]]], 'en hundred and, filler, bucks');
+  eq(ps('rent 8k'), [T, [['rent', 8000, 'expense', '주거', false]]], 'en k');
+  eq(ps('salary twenty five thousand'), [T, [['salary', 25000, 'income', '급여', false]]], 'en thousand income');
+  eq(ps('gym 450 HKD'), [T, [['gym', 450, 'expense', '건강', false]]], 'en gym hkd');
+  eq(ps('church offering a hundred'), [T, [['church offering', 100, 'expense', '헌금', false]]], 'en a hundred');
+  eq(ps('spent 50 on haircut'), [T, [['haircut', 50, 'expense', '건강', false]]], 'en amount first, filler');
+  eq(englishNumbers('twenty-five and one'), '25 and 1', 'hyphen words; and only joins after hundreds');
   // Word bank: tricky cases where a short word sits inside another one.
   const cat = s => { const c = categorize(s, []); return c ? c.type + ' ' + c.category : null; };
   eq([cat('유니클로'), cat('이자카야'), cat('세금 환급'), cat('가스레인지'), cat('브로드웨이 시네마'), cat('헬스장'), cat('클럽심'),
@@ -1502,7 +1564,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.5.1';
+const APP_VERSION = '3.6.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1616,6 +1678,9 @@ function reactToSave(items, before) {
 // --- Voice: tap the mic, say "점심 45 커피 30", check, 기록하기 ---
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, pending = { date: todayStr(), items: [] };
+// Which language the mic listens for (Korean or English); remembered on this device.
+const micLang = () => localStorage.micLang === 'en-US' ? 'en-US' : 'ko-KR';
+function showMicLang() { $('micLang').textContent = micLang() === 'en-US' ? '🌐 English' : '🌐 한국어'; }
 function startListening() {
   if (!SR) {
     $('typebox').hidden = false; $('typed').focus();
@@ -1625,7 +1690,7 @@ function startListening() {
   if (rec) { rec.stop(); return; }
   let final = '';
   rec = new SR();
-  rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false;
+  rec.lang = micLang(); rec.interimResults = true; rec.continuous = false;
   rec.onresult = e => {
     let interim = '';
     for (const r of e.results) (r.isFinal ? (final = r[0].transcript) : (interim += r[0].transcript));
@@ -2075,6 +2140,11 @@ document.querySelector('nav').addEventListener('click', e => { const b = e.targe
 $('gear').onclick = () => show('set');
 $('back').onclick = () => show('add');
 $('mic').onclick = startListening;
+$('micLang').onclick = () => {
+  localStorage.micLang = micLang() === 'en-US' ? 'ko-KR' : 'en-US'; showMicLang();
+  setMood('happy', micLang() === 'en-US' ? '이제 영어로 들을게! Say “coffee 30”' : '이제 한국어로 들을게!', 'happy', 2600, 'wave');
+};
+showMicLang();
 $('typedGo').onclick = () => { if ($('typed').value.trim()) heard($('typed').value); };
 $('typed').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); heard(e.target.value); } });
 $('saveAll').onclick = saveAll;
