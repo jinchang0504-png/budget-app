@@ -64,10 +64,25 @@ main { max-width: 480px; margin: 0 auto; }
 .gear { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: 12px; width: 44px; height: 44px; font-size: 24px; opacity: .8; z-index: 6; }
 
 /* 복슬이 camp: the 입력 tab sits on the camp's ground colour with the dark palette */
-.camp { position: relative; margin: calc(-12px - env(safe-area-inset-top)) -16px 6px; }
-.camp svg { display: block; width: 100%; height: auto; aspect-ratio: 390 / 490; max-height: 58vh; user-select: none; -webkit-user-select: none; }
+.camp { position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  background: linear-gradient(var(--camp-sky, #0e1119) 0 40%, var(--camp-ground, #1d1811) 62%); }
+main { position: relative; z-index: 1; pointer-events: none; }
+.camp::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .5s; pointer-events: none; }
+body:not([data-view=add]) .camp::after { opacity: .3; }
+body:not([data-view=add]) #camp :is(#back, #front, #actor > *, #seatFront, #bubble, #fx, #zzz, .coin) { opacity: 0; transition: opacity .4s; }
+#camp :is(#back, #front, #actor > *, #seatFront, #bubble, #fx) { transition: opacity .4s; }
+main .view > * { pointer-events: auto; }
+.camp-space { height: var(--camp-space, 50vh); transition: height .7s cubic-bezier(.3, .9, .3, 1); }
+html { background-color: var(--camp-ground, #1d1811); }
+nav { background: color-mix(in srgb, var(--paper) 72%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+/* content slides in when a tab opens */
+.view { animation: view-in .4s ease-out; }
+@keyframes view-in { from { opacity: 0; transform: translateY(14px); } }
+.cal .day, .totals, .daypanel, .tax .field { backdrop-filter: blur(2px); }
+.camp svg { position: absolute; left: 0; right: 0; top: 0; margin: 0 auto; display: block; width: min(100%, 560px); height: auto; user-select: none; -webkit-user-select: none;
+  transform: translateY(calc(-1 * var(--camp-shift, 0px))); transition: transform .7s cubic-bezier(.3, .9, .3, 1); }
 @media (min-width: 520px) { .camp { margin-top: 0; border-radius: 0 0 26px 26px; overflow: hidden; } }
-body[data-view=add] {
+body {
   --paper: #15110d; --ink: #eee4cc; --line: #8a7552; --chip: #241c14cc;
   --sel: #c9a24a; --on-sel: #15110d; --btn: #241c14; --on-btn: #f0c35a; --btn-line: #c9a24a; --glow: 0 0 18px #f0a83a44;
   background-color: var(--camp-ground, #1d1811); background-image: none;
@@ -254,9 +269,10 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 </svg>
 <button class="gear" id="gear" aria-label="설정">⚙</button>
 
+<div class="camp"><svg id="camp" viewBox="0 170 390 844" preserveAspectRatio="xMidYMin meet" role="img" aria-label="복슬이의 캠프"></svg></div>
 <main>
+  <div class="camp-space"></div>
   <section id="add" class="view">
-    <div class="camp"><svg id="camp" viewBox="0 170 390 490" preserveAspectRatio="xMidYMid slice" role="img" aria-label="복슬이의 캠프"></svg></div>
     <div class="meter" id="meter"></div>
 
     <div class="rough pend" id="pend" hidden>
@@ -877,7 +893,7 @@ const OWN = {
   fireK: [1.1, 1, .95, .8, .55],
 };
 const W_ = { fuel: 2, pile: 0, food: 0, crateOpen: false, stickTaken: false, blockLog: false, flap: false, lampOn: false, sleeping: false };
-let stage = 0, time = autoTime();
+let stage = 0, time = autoTime(), bottomY = 1014, actorBehind = null;
 
 // ---------- static-ish world pieces (re-rendered when state changes) ----------
 const st = (w = 2.4) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -948,9 +964,22 @@ function shelterSVG(lit) {
   ][stage]();
   return o + `</g>`;
 }
+// grass, pebbles and the odd flower all the way down, so the camp doesn't stop where the text starts
+function groundDetail(g) {
+  const fg = TOD[time].fg, R = rnd(77), tuft = mix(fg, '#8aa070', .32), peb = mix(fg, '#a59c90', .3), lit = time === 'evening' || time === 'night';
+  let o = `<path d="M150 668 C200 760 120 860 190 980 S170 ${bottomY - 80} 210 ${bottomY}" stroke="${mix(fg, '#6b5a40', .35)}" stroke-width="26" fill="none" stroke-linecap="round" opacity=".45"/>`;
+  for (let y = 676; y < bottomY; y += 13) {
+    const x = R() * 390, k = R();
+    if (k < .55) o += ln(`M${x} ${y} l-4 -11 M${x + 4} ${y} l1 -14 M${x + 8} ${y} l5 -10`, 2.2, g(tuft));
+    else if (k < .85) o += `<ellipse cx="${x}" cy="${y}" rx="${4 + R() * 5}" ry="${3 + R() * 2}" fill="${g(peb)}" opacity=".8"/>`;
+    else if (stage < 3) o += `<g><circle cx="${x}" cy="${y - 8}" r="3" fill="${['#e8a0a0', '#f2d27a', '#b8c8f0'][Math.floor(R() * 3)]}" opacity=".75"/>${ln(`M${x} ${y} l0 -6`, 1.6, g(tuft))}</g>`;
+  }
+  if (lit) o += Array.from({ length: 8 }, (_, i) => `<g class="ff" style="animation-delay:-${i * .9}s"><circle class="ffg" cx="${30 + (i * 53) % 340}" cy="${700 + (i * 97) % Math.max(60, bottomY - 760)}" r="2.6" fill="#e8ff8a" filter="url(#glow)"/></g>`).join('');
+  return o;
+}
 function groundSVG(g) {
   const fg = TOD[time].fg;
-  return `<path d="${layerPath(x => 478 + 10 * Math.sin(x * .016 + 1))}" fill="${g(fg)}"/>`
+  return `<path d="${layerPath(x => 478 + 10 * Math.sin(x * .016 + 1), bottomY)}" fill="${g(fg)}"/>` + groundDetail(g)
     + [[24, 650], [70, 520], [180, 655], [250, 520], [372, 650], [200, 512]].map(([x, y]) => ln(`M${x} ${y} l-4 -12 M${x + 4} ${y} l1 -15 M${x + 8} ${y} l5 -11`, 2.4, mix(fg, '#8aa070', .35))).join('');
 }
 function renderWorld() {
@@ -969,6 +998,8 @@ function placeActor() {
   const k = actScale(), y = act.y - act.lift;
   a.setAttribute('transform', `translate(${act.x} ${y}) scale(${k * act.dir} ${k}) translate(-100 -205)`);
   a.style.opacity = act.hidden ? 0 : 1;
+  const behind = !inFront(act.y) && !act.sit, front = part('front');
+  if (front && behind !== actorBehind) { actorBehind = behind; behind ? front.before(a) : front.after(a); }
   const b = part('bubble'); b.setAttribute('transform', `translate(${Math.max(80, Math.min(310, act.x))} ${y - 175 * k})`);
 }
 function drawActor() {
@@ -990,7 +1021,21 @@ const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => id === runId ?
 function tween(ms, id, fn) {
   return new Promise((ok, no) => { const t0 = performance.now(); const step = now => { if (id !== runId) return no('cancel'); const p = Math.min(1, (now - t0) / ms); fn(p); p < 1 ? requestAnimationFrame(step) : ok(); }; requestAnimationFrame(step); });
 }
+const FRONT_LANE = 638, BACK_LANE = 556, GAPS = [132, 372];
+const inFront = y => y >= 600;
+// Route around the fire, log and box: walk along a lane, cross between front and back only at a gap.
 async function walk(x, y, id) {
+  const pts = [], lane = yy => inFront(yy) ? FRONT_LANE : BACK_LANE;
+  if (inFront(act.y) === inFront(y)) {
+    if (inFront(y) && Math.abs(act.x - x) > 24) pts.push([act.x, FRONT_LANE], [x, FRONT_LANE]);
+  } else {
+    const gap = GAPS.reduce((b, gx) => Math.abs(gx - act.x) + Math.abs(gx - x) < Math.abs(b - act.x) + Math.abs(b - x) ? gx : b);
+    pts.push([act.x, lane(act.y)], [gap, lane(act.y)], [gap, lane(y)], [x, lane(y)]);
+  }
+  pts.push([x, y]);
+  for (const [px, py] of pts) await step(px, py, id);
+}
+async function step(x, y, id) {
   act.sit = false; act.lift = 0; const x0 = act.x, y0 = act.y, d = Math.hypot(x - x0, (y - y0) * 2);
   if (d < 2) return; act.dir = x < x0 ? -1 : 1;
   const keep = act.pose; if (!['carry'].includes(keep)) act.pose = 'down'; drawActor();
@@ -1059,7 +1104,7 @@ const A = {
     const k0 = ds(SEAT.y + 4) * U / ACT_K; await walk(SEAT.x - 20, SEAT.y + 4, id); act.dir = 1; act.pose = 'fwd'; sitOnSeat(); say(W_.fuel ? '따뜻하다~' : '불이 꺼졌어…', 3000); await wait(4200, id); act.pose = null; act.sit = false; act.lift = 0; drawActor();
   },
   async stretch(id) { act.pose = 'up'; say('으아~ 좋은 아침!'); await tween(1200, id, p => { act.lift = Math.sin(p * Math.PI) * 10; placeActor(); }); await wait(800, id); act.pose = null; drawActor(); },
-  async stars(id) { await walk(232, 606, id); act.pose = 'down'; act.look = 'up'; say('별 진짜 많다…', 3200); await wait(4200, id); act.look = null; drawActor(); },
+  async stars(id) { await walk(232, FRONT_LANE, id); act.pose = 'down'; act.look = 'up'; say('별 진짜 많다…', 3200); await wait(4200, id); act.look = null; drawActor(); },
   async sleep(id) {
     await walk(SHELTER.x, SHELTER.y + 8, id); W_.flap = true; say('졸려… 잘 자!', 1400); await wait(1200, id);
     await tween(500, id, p => { act.y = SHELTER.y + 8 - 6 * p; part('actor').style.opacity = 1 - p; placeActor(); });
@@ -1093,7 +1138,6 @@ function interrupt() {
   Object.assign(W_, { crateOpen: false, stickTaken: false, blockLog: 0, flap: false, lampOn: false, sleeping: false });
   const z = part('zzz'); if (z) z.style.opacity = 0;
   const a = part('actor'); if (a) { a.style.opacity = 1; a.classList.remove('walking'); }
-  if (act.y < 600) act.y = 628;
 }
 function resetWorld() { Object.assign(W_, { fuel: 2, pile: OWN.wood[stage], food: OWN.food[stage] }); if (stage === 4) W_.fuel = 1; }
 setInterval(() => { if (W_.fuel > 0 && el) { W_.fuel--; renderWorld(); } }, 25000);   // the fire burns down by itself
@@ -1127,18 +1171,32 @@ function draw() {
   const rc = L(.84);
   svg += `<path d="${layerPath(GROUND)}" fill="${rc}"/>` + props(stage, rc, lit);
   svg += groundSVG(g) + `<g id="back"></g><g id="front"></g><g id="actor"></g><g id="seatFront"></g><g id="fx"></g>`;
-  if (stage === 4) svg += Array.from({ length: 40 }, (_, i) => `<path class="rain" style="animation-delay:-${(i * .13) % 1}s" d="M${(i * 41) % W} ${(i * 67) % 600} l-5 16" stroke="${mix(g(sHor), '#ffffff', .4)}" stroke-width="1.4" opacity=".55"/>`).join('');
+  if (stage === 4) svg += Array.from({ length: 70 }, (_, i) => `<path class="rain" style="animation-delay:-${(i * .13) % 1}s" d="M${(i * 41) % W} ${170 + (i * 67) % (bottomY - 170)} l-5 16" stroke="${mix(g(sHor), '#ffffff', .4)}" stroke-width="1.4" opacity=".55"/>`).join('');
   const zx = SHELTER.x + 14, zy = SHELTER.y - 96;
   svg += `<g id="zzz" style="opacity:0;transition:opacity .6s" font-family="Nanum Pen Script" fill="#fff"><text class="zz" x="${zx}" y="${zy}" font-size="22">z</text><text class="zz" style="animation-delay:-.7s" x="${zx + 12}" y="${zy - 16}" font-size="28">z</text><text class="zz" style="animation-delay:-1.4s" x="${zx + 26}" y="${zy - 36}" font-size="34">Z</text></g>`;
   svg += `<g id="bubble"></g>`;
   if (stage === 0) svg += Array.from({ length: 7 }, (_, i) => `<g class="coin" style="animation-delay:-${(i * .33).toFixed(2)}s"><circle cx="${130 + i * 34}" cy="${300 + (i * 29) % 40}" r="6" fill="#f2c94c" stroke="#a07a10" stroke-width="2"/></g>`).join('');
-  el.innerHTML = svg; drawActor();
-  document.body.style.setProperty('--camp-ground', fg);
+  actorBehind = null; el.innerHTML = svg; drawActor();
+  document.documentElement.style.setProperty('--camp-ground', fg);
+  document.documentElement.style.setProperty('--camp-sky', g(sTop));
 }
 const POSE_OF = { cheer: 'up', wave: 'wave', listen: 'wave', wipe: 'out', droop: 'limp' };
+// Fit the world to the screen: 입력 shows the whole campsite; other tabs pan down so the camp is a strip at the top.
+function layout() {
+  if (!el) return;
+  const wpx = Math.min(innerWidth, 560), s = wpx / 390, pad = parseFloat(getComputedStyle(document.body).paddingTop) || 12;
+  const H = Math.ceil(innerHeight / s + 380), changed = Math.abs(170 + H - bottomY) > 40;
+  if (changed) { bottomY = 170 + H; el.setAttribute('viewBox', `0 170 390 ${H}`); }
+  const shift = 0;
+  const space = view === 'add' ? (668 - 170) * s - pad : 96 * s;
+  const root = document.documentElement.style;
+  root.setProperty('--camp-shift', shift.toFixed(0) + 'px'); root.setProperty('--camp-space', Math.max(120, space).toFixed(0) + 'px');
+  return changed;
+}
+let view = 'add';
 let started = false;
 async function tap(e) {
-  const what = e.target.closest('[data-act]')?.dataset.act; if (!what) return;
+  const what = e.target.closest('[data-act]')?.dataset.act; if (!what || view !== 'add') return;
   interrupt(); drawActor(); const id = runId;
   try {
     if (what === 'fire') await (W_.fuel <= 2 ? A.addWood(id) : A.roast(id));
@@ -1149,7 +1207,7 @@ async function tap(e) {
   } catch (err) { if (err !== 'cancel') throw err; }
 }
 return {
-  mount(svg) { el = svg; el.addEventListener('click', tap); },
+  mount(svg) { el = svg; el.addEventListener('click', tap); layout(); addEventListener('resize', () => { if (layout() && started) draw(); }); },
   setStage(s) {
     if (started && s === stage) return;
     stage = s; interrupt(); resetWorld(); draw(); routine(!started); started = true;
@@ -1162,6 +1220,12 @@ return {
   },
   // re-check the time of day (called every few minutes and when the app comes back)
   tick() { const t = autoTime(); if (started && t !== time) { time = t; draw(); } },
+  // switching tabs: 복슬이 goes to that tab's spot (or back to its routine on 입력)
+  scene(v) {
+    if (!started || v === view) return;
+    view = v; layout(); interrupt(); renderWorld(); drawActor(); const id = runId;
+    if (v === 'add') routine();   // other tabs: the campsite and 복슬이 fade out; only the landscape stays
+  },
 };
 })();
 
@@ -1263,7 +1327,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1315,6 +1379,7 @@ function show(view) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   if (view === 'set') renderSettings();
   if (view === 'tax') initTax();
+  Camp.scene(view);
   scrollTo(0, 0);
 }
 

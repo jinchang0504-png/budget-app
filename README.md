@@ -93,3 +93,9 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - Every deploy bumps `APP_VERSION` in `index.html` and `VERSION` in `sw.js` to the same number. The cache name follows `VERSION`.
 - The version shows at the bottom of ⚙ settings. After an update the app shows one toast: "새 버전 x.y.z로 업데이트됐어".
 - The page loads network-first (4 s timeout, then the saved copy), so a deploy shows on the next open. Phones still on the old worker (≤ budget-v5) need two opens once to pick this up.
+
+## 3.2.0 (2026-12-21)
+- The camp landscape is a fixed backdrop behind every tab, so scrolling never cuts the scene off; the grassy ground (pebbles, path, flowers, fireflies at night) continues below the campsite.
+- The campsite and 복슬이 are only on 입력. On 달력, 요약 and 세금 they fade out and the landscape is dimmed by 30% behind the content (option A; option B was a plain tone-down).
+- Walking: 복슬이 uses a front lane and a back lane and crosses only at the gaps beside the fire and at the right edge, so it no longer walks through the fire, log or box. On the back lane it is drawn behind them. It no longer jumps back to the front row when interrupted.
+- The tab bar is frosted glass.
