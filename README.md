@@ -45,7 +45,11 @@ Full approved plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - Not yet tested: Code.gs against a real Sheet (syntax only), and the real iPhone/Tab.
 - Published (user approved): public repo https://github.com/jinchang0504-png/budget-app, live at https://jinchang0504-png.github.io/budget-app/. Commits use the GitHub noreply email (repo-local git config), so the real email stays out of the public history.
 - To update the live app: commit and push to `main`. Pages redeploys by itself, and devices pick up the new version on the next launch after that.
+- Google side done (2026-12-21), driven by Claude in the user's Aside browser. The user clicked the permission grant themselves.
+  - Sheet "가계부" with an Apps Script project named "가계부 API", deployed as a web app (run as me, access: anyone).
+  - The URL and token are deliberately not written here; they're in the 2026-12-21 chat and in Apps Script (Deploy > Manage deployments; Project Settings > Script properties).
+  - Tested with real requests: a missing or wrong token gets `unauthorized`; add, update, list and delete work; Korean text round-trips; a negative amount is rejected; text starting with `=` is stored as text.
+  - There are two active deployments both named "가계부 v1" (the approval dialog was opened twice). This is harmless; archive one later if it bothers anyone.
 - Next:
-  1. The user does the Sheet + Apps Script deploy (Claude gave the steps and a TOKEN in chat on 2026-12-21; the token is deliberately not written here).
   3. Enter the URL and token on each device; install to the home screen.
   4. Test on the iPhone and the Tab, including whether dictation writes numbers as digits.
