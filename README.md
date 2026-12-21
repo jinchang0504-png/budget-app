@@ -43,8 +43,9 @@ Full approved plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 ## Status and next steps (2026-12-21)
 - Built: index.html, sw.js, manifest.webmanifest, icons, Code.gs. The self-check passes (open `index.html?test`; the tab title shows TEST OK). Checked by screenshot in light and dark mode.
 - Not yet tested: Code.gs against a real Sheet (syntax only), and the real iPhone/Tab.
+- Published (user approved): public repo https://github.com/jinchang0504-png/budget-app, live at https://jinchang0504-png.github.io/budget-app/. Commits use the GitHub noreply email (repo-local git config), so the real email stays out of the public history.
+- To update the live app: commit and push to `main`. Pages redeploys by itself, and devices pick up the new version on the next launch after that.
 - Next:
-  1. Create the public GitHub repo and enable Pages. Confirm with the user first.
-  2. Walk the user through the Sheet + Apps Script deploy and generate a TOKEN.
+  1. The user does the Sheet + Apps Script deploy (Claude gave the steps and a TOKEN in chat on 2026-12-21; the token is deliberately not written here).
   3. Enter the URL and token on each device; install to the home screen.
   4. Test on the iPhone and the Tab, including whether dictation writes numbers as digits.
