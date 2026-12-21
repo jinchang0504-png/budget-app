@@ -715,6 +715,16 @@ const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i,
 // 복슬이 is the user's own drawing (dust/*.png). It lives at a campsite whose shelter, food and wood
 // follow the budget stage (0 갑부 … 4 파산), and whose sky follows the time of day.
 // It acts on its own (chops wood, feeds the fire, grills food, sleeps); taps send it to do things.
+// Errors show up as a toast so a phone user can read them out (there is no console in the home-screen app).
+const errorsSeen = new Set();
+function reportError(msg) {
+  if (errorsSeen.has(msg)) return; errorsSeen.add(msg);
+  const show = () => typeof toast === 'function' ? toast('오류: ' + msg) : setTimeout(show, 500);
+  show();
+}
+addEventListener('error', e => reportError(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno})`));
+addEventListener('unhandledrejection', e => reportError(String(e.reason && (e.reason.stack || e.reason.message) || e.reason).slice(0, 160)));
+
 // ---------- Sound: short effects are synthesized; ambience loops are recordings in sfx/ ----------
 // Effects default on, ambience default off; both toggles live in ⚙. iPhone in silent mode plays nothing,
 // and iOS only lets audio start after the first touch, so the context is created/resumed on pointerdown.
@@ -730,7 +740,7 @@ const Sound = (() => {
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   };
-  addEventListener('pointerdown', () => { ensure(); if (on.amb) ambience(); }, { passive: true });
+  addEventListener('pointerdown', () => { try { ensure(); if (on.amb) ambience(); } catch (e) { reportError('audio: ' + e.message); } }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume(); });
 
   // building blocks
@@ -768,7 +778,7 @@ const Sound = (() => {
     tab:    () => tone(620, 760, .05, 'sine', .09),
     ding:   () => { tone(1046, 1046, .7, 'sine', .14); tone(1568, 1568, .6, 'sine', .08, .02); },
   };
-  function play(name, arg) { if (!on.sfx || !ensure() || document.hidden) return; FX[name] && FX[name](arg); }
+  function play(name, arg) { try { if (!on.sfx || !ensure() || document.hidden) return; FX[name] && FX[name](arg); } catch (e) { reportError('sound ' + name + ': ' + e.message); } }
 
   // ambience: campfire always, birds by day, crickets at dusk/night, rain when broke
   const loops = {}, buffers = {};
@@ -813,7 +823,7 @@ const Sound = (() => {
   }
   return {
     play,
-    scene(time, stage) { scene = { time, stage }; if (ctx) ambience(); },
+    scene(time, stage) { scene = { time, stage }; try { if (ctx) ambience(); } catch (e) { reportError('ambience: ' + e.message); } },
     set(kind, value) { on[kind] = value; localStorage[kind] = value ? 'on' : 'off'; if (value) ensure(); ambience(); },
     get: kind => on[kind],
   };
@@ -1469,7 +1479,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.3.0';
+const APP_VERSION = '3.3.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1540,7 +1550,7 @@ function buddyState() {
 }
 function drawBuddy() {
   const { budget, spent, r } = buddyState(), s = campStage(spent, budget, todayStr()), p = Math.round(r * 100);
-  Camp.setStage(s);
+  try { Camp.setStage(s); } catch (e) { reportError('camp: ' + e.message + ' ' + String(e.stack || '').slice(0, 120)); }
   $('meter').innerHTML = budget
     ? `${STAGE_NAMES[s]} · 예산 HK$ ${fmt(budget)} 중 <b>HK$ ${fmt(spent)}</b> (${p}%)<div class="bar" style="--bar:${STAGE_BAR[s]}"><i style="width:${Math.min(100, p)}%"></i></div>`
     : `이번 달 HK$ ${fmt(spent)} 씀 · ⚙에서 한 달 예산을 정해줘`;
