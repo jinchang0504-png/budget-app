@@ -537,6 +537,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 if (location.search.includes('test')) {
   try { selfTest(); document.title = 'TEST OK'; } catch (e) { document.title = 'TEST FAIL: ' + e.message; }
 }
+// One-time setup link: index.html#url=...&token=... The part after # never leaves the device.
+const setup = new URLSearchParams(location.hash.slice(1));
+if (setup.get('url') && setup.get('token')) {
+  localStorage.url = setup.get('url'); localStorage.token = setup.get('token');
+  history.replaceState(null, '', location.pathname + location.search);
+  toast('설정 완료 · 연결하는 중…');
+}
 $('url').value = localStorage.url || ''; $('token').value = localStorage.token || '';
 resetForm(); render();
 show(localStorage.url ? 'add' : 'set');
