@@ -10,7 +10,7 @@ const HEAD = {
   fav: ['id', 'label', 'type', 'amount', 'category', 'memo', 'day'],
   config: ['key', 'value'],
 };
-const EXPENSE_CATS = ['식비', '교통', '쇼핑', '주거', '공과금', '건강', '여가', '기타'];
+const EXPENSE_CATS = ['식비', '교통', '쇼핑', '주거', '공과금', '건강', '여가', '헌금', '기타'];
 
 // The app only uses POST (Content-Type: text/plain, so browsers skip the CORS preflight).
 // Body: {token, action, ...}.
