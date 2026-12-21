@@ -42,7 +42,6 @@ Full approved plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 
 ## Status and next steps (2026-12-21)
 - Built: index.html, sw.js, manifest.webmanifest, icons, Code.gs. The self-check passes (open `index.html?test`; the tab title shows TEST OK). Checked by screenshot in light and dark mode.
-- Not yet tested: Code.gs against a real Sheet (syntax only), and the real iPhone/Tab.
 - Published (user approved): public repo https://github.com/jinchang0504-png/budget-app, live at https://jinchang0504-png.github.io/budget-app/. Commits use the GitHub noreply email (repo-local git config), so the real email stays out of the public history.
 - To update the live app: commit and push to `main`. Pages redeploys by itself, and devices pick up the new version on the next launch after that.
 - Google side done (2026-12-21), driven by Claude in the user's Aside browser. The user clicked the permission grant themselves.
@@ -50,6 +49,9 @@ Full approved plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
   - The URL and token are deliberately not written here; they're in the 2026-12-21 chat and in Apps Script (Deploy > Manage deployments; Project Settings > Script properties).
   - Tested with real requests: a missing or wrong token gets `unauthorized`; add, update, list and delete work; Korean text round-trips; a negative amount is rejected; text starting with `=` is stored as text.
   - There are two active deployments both named "가계부 v1" (the approval dialog was opened twice). This is harmless; archive one later if it bothers anyone.
+- Device setup (2026-12-21): the app accepts a one-time setup link (`#url=...&token=...`). Claude showed it as a QR code in chat, and the user says the iPhone and the Tab are set up. Claude verified the PC (Aside browser) connection.
+- At that point the Sheet had 0 entries, so no real entry had gone through a phone yet.
 - Next:
-  3. Enter the URL and token on each device; install to the home screen.
-  4. Test on the iPhone and the Tab, including whether dictation writes numbers as digits.
+  1. Add one entry on the iPhone and check it shows on the Tab (the "Done when" test).
+  2. Check whether iPhone dictation writes numbers as digits.
+  3. After that, the user uses the app and reports changes.
