@@ -1,6 +1,9 @@
-// Serves the app from cache so it opens instantly, then refreshes the cache in the background.
+// The page itself comes from the network first (so a deploy shows on the next open), with the cache as
+// the offline fallback. Images and icons come from the cache and refresh in the background.
 // API calls are POST, so they never pass through here.
-const CACHE = 'budget-v5';
+// Version: bump VERSION here and APP_VERSION in index.html together on every deploy.
+const VERSION = '3.1.0';
+const CACHE = 'budget-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'dust/dust-body-face.png', 'dust/dust-body-noface.png'];
 
 self.addEventListener('install', e => {
@@ -16,6 +19,20 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (e.request.mode === 'navigate') {
+    e.respondWith(caches.open(CACHE).then(async cache => {
+      try {
+        // a slow network shouldn't hold the app hostage: after 4 s use the saved copy
+        const res = await Promise.race([fetch(e.request.url, { cache: 'no-store' }),
+          new Promise((_, no) => setTimeout(() => no(new Error('slow')), 4000))]);
+        if (res.ok) cache.put('index.html', res.clone());
+        return res;
+      } catch (err) {
+        return (await cache.match('index.html')) || (await cache.match('./')) || Response.error();
+      }
+    }));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(e.request);
     const net = fetch(e.request).then(res => {

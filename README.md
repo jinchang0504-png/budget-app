@@ -84,7 +84,12 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - 복슬이 acts on its own and the actions change the world: chops wood (the pile grows), feeds the fire (the fire burns down over time), grills food from the box (the box empties), sleeps in the shelter at night.
 - Rich vs. poor follows the budget stages (갑부/여유/보통/빠듯/파산): the shelter, the food and wood it owns, the face, and the weather.
 - Approved mockup: `final-mockup-camp.html` in the chat scratch folder (`AppData\Roaming\orca\chat-scratch\3ca288282b3588a891661a83012e664f`).
-- Built into the 입력 tab (replaces 불씨). Code: the `Camp` module in `index.html`; body images in `dust/`. The service worker caches them (`budget-v5`).
+- Built into the 입력 tab (replaces 불씨). Code: the `Camp` module in `index.html`; body images in `dust/`. The service worker caches them.
 - Stage = `campStage()`: pace through the month (spent ÷ budget ÷ share of the month gone, the share floored at 15%). Over budget is always 파산; ≥85% is at least 빠듯; no budget is 보통. Chosen by me as the recommended option; the user can change it.
 - App reactions (after a save, while listening) are now 복슬이's speech bubble via `setMood()` → `Camp.react()`.
 - Next: check on the iPhone (scene size, speed, battery). The user may draw more faces (happy, sad, sleepy, eating); cut them with `cut_dust.py` the same way.
+
+## Versions (from 3.1.0, 2026-12-21)
+- Every deploy bumps `APP_VERSION` in `index.html` and `VERSION` in `sw.js` to the same number. The cache name follows `VERSION`.
+- The version shows at the bottom of ⚙ settings. After an update the app shows one toast: "새 버전 x.y.z로 업데이트됐어".
+- The page loads network-first (4 s timeout, then the saved copy), so a deploy shows on the next open. Phones still on the old worker (≤ budget-v5) need two opens once to pick this up.
