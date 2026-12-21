@@ -65,7 +65,7 @@ main { max-width: 480px; margin: 0 auto; }
 
 /* 복슬이 camp: the 입력 tab sits on the camp's ground colour with the dark palette */
 .camp { position: relative; margin: calc(-12px - env(safe-area-inset-top)) -16px 6px; }
-.camp svg { display: block; width: 100%; height: auto; aspect-ratio: 390 / 560; user-select: none; -webkit-user-select: none; }
+.camp svg { display: block; width: 100%; height: auto; aspect-ratio: 390 / 490; max-height: 58vh; user-select: none; -webkit-user-select: none; }
 @media (min-width: 520px) { .camp { margin-top: 0; border-radius: 0 0 26px 26px; overflow: hidden; } }
 body[data-view=add] {
   --paper: #15110d; --ink: #eee4cc; --line: #8a7552; --chip: #241c14cc;
@@ -102,11 +102,11 @@ body[data-view=add] {
 .bar i { display: block; height: 100%; background: var(--bar, #f0b14a); transition: width .5s; }
 
 /* Voice */
-.mic { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 120px; height: 120px; margin: 6px auto 6px;
+.mic { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; height: 96px; margin: 2px auto 4px;
   color: var(--on-btn); --b: var(--btn); --bc: var(--btn-line); --r: 50%; }
 .mic::before { border-width: 3px; box-shadow: var(--glow); }
-.mic span { font-size: 44px; line-height: 1; filter: grayscale(1) sepia(.5) brightness(1.4); }
-.mic small { font-size: 15px; margin-top: 4px; }
+.mic span { font-size: 34px; line-height: 1; filter: grayscale(1) sepia(.5) brightness(1.4); }
+.mic small { font-size: 13px; margin-top: 2px; }
 .mic.on { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.07); } }
 .says { min-height: 24px; font-size: 17px; opacity: .8; margin-bottom: 6px; }
@@ -134,7 +134,7 @@ body[data-view=add] {
 .seg button.on { --b: var(--ink); color: var(--paper); }
 .amount { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 2px 0 10px; }
 .amount span { font: 28px 'East Sea Dokdo', cursive; }
-.amount input { font: 72px/1 'East Sea Dokdo', cursive; width: 1.5ch; }
+.amount input { font: 72px/1 'East Sea Dokdo', cursive; width: 40px; max-width: calc(100% - 70px); }
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .chips button { padding: 6px 0; min-height: 56px; font-size: 16px; line-height: 1.15; --b: var(--chip); }
 .chips button i, .mini i { font-style: normal; filter: grayscale(1) sepia(.6) contrast(1.2); }
@@ -154,8 +154,13 @@ body[data-view=add] {
 /* Summary */
 .month { display: flex; align-items: center; justify-content: center; gap: 18px; }
 .month button { font-size: 22px; min-width: 44px; min-height: 44px; }
-.totals { padding: 10px 14px; margin-bottom: 10px; --b: var(--chip); }
-.totals div { margin: 2px 0; }
+.totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 8px; margin-bottom: 8px; --b: var(--chip); }
+.totals div { margin: 0; min-width: 0; }
+.totals .big { font-size: 24px; }
+.chart { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 6px; }
+.chart .donut { width: 116px; height: 116px; flex: none; margin: 0; }
+.chart .donut::after { inset: 27px; }
+.chart .legend { margin: 0; max-height: 180px; overflow: auto; }
 .big { display: block; font: 30px/1.1 'East Sea Dokdo', cursive; }
 .inc { color: var(--good); } .exp { color: var(--bad); }
 .donut { width: 150px; height: 150px; border-radius: 50%; margin: 6px auto 10px; position: relative; border: 3px solid var(--ink); filter: url(#rough); }
@@ -192,7 +197,7 @@ body[data-view=add] {
 .cal .wd { font-size: 14px; opacity: .7; padding: 2px 0; }
 .cal .wd.sun, .cal .day.sun .n { color: var(--bad); }
 .cal .wd.sat, .cal .day.sat .n { color: #3e6a9a; }
-.cal .day { position: relative; min-height: 54px; padding: 3px 1px; border-radius: 8px 4px 7px 5px;
+.cal .day { position: relative; min-height: 44px; padding: 3px 1px; border-radius: 8px 4px 7px 5px;
   border: 1.5px solid color-mix(in srgb, var(--line) 45%, transparent);
   background: color-mix(in srgb, var(--sel) var(--heat, 0%), transparent); }
 .cal .day.hot { color: var(--on-sel); }
@@ -206,7 +211,8 @@ body[data-view=add] {
 .cal .day.picked { box-shadow: 0 0 0 3px var(--sel); }
 .daypanel { padding: 10px 12px; margin-bottom: 10px; --b: var(--chip); }
 .daypanel h2 { font: 28px/1 'East Sea Dokdo', cursive; margin: 2px 0 4px; font-weight: normal; }
-.daypanel .list { margin: 6px 0 8px; }
+.daypanel .list { margin: 4px 0 4px; max-height: 30vh; overflow: auto; }
+.daypanel .list li button { min-height: 36px; padding: 4px 2px; }
 .daypanel .addday { font-size: 18px; text-decoration: underline; min-height: 36px; }
 
 /* Tax */
@@ -250,7 +256,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
 <main>
   <section id="add" class="view">
-    <div class="camp"><svg id="camp" viewBox="0 100 390 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="복슬이의 캠프"></svg></div>
+    <div class="camp"><svg id="camp" viewBox="0 170 390 490" preserveAspectRatio="xMidYMid slice" role="img" aria-label="복슬이의 캠프"></svg></div>
     <div class="meter" id="meter"></div>
 
     <div class="rough pend" id="pend" hidden>
@@ -323,8 +329,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <div><span class="lbl">지출</span><span class="big exp" id="tExp"></span><span class="small" id="tCmp"></span></div>
       <div><span class="lbl">잔액</span><span class="big" id="tBal"></span></div>
     </div>
-    <div class="donut" id="donut"></div>
-    <ul class="legend" id="legend"></ul>
+    <div class="chart"><div class="donut" id="donut"></div><ul class="legend" id="legend"></ul></div>
     <label class="rough field"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
     <p class="qtotal" id="qtotal"></p>
     <ul class="list" id="list"></ul>
@@ -814,10 +819,10 @@ const W = 390, Hh = 844;
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
 const TOD = {
-  morning: { sky: ['#8fb3d9', '#f2c4b4', '#fde4c8'], fg: '#3a3650', orb: ['#fff4dc', 300, 200, 26], glass: 'light' },
-  day:     { sky: ['#4f9fd8', '#9fd0ef', '#e7f4f6'], fg: '#2d4238', orb: ['#fffdf0', 300, 140, 24], glass: 'light' },
-  evening: { sky: ['#34336e', '#cf5f7a', '#ffb26e'], fg: '#261b30', orb: ['#ffd59a', 90, 230, 34], glass: 'dark' },
-  night:   { sky: ['#060a1c', '#121d45', '#2a3a6a'], fg: '#04060d', orb: ['#f1eedf', 300, 120, 20], glass: 'dark' },
+  morning: { sky: ['#8fb3d9', '#f2c4b4', '#fde4c8'], fg: '#3a3650', orb: ['#fff4dc', 262, 208, 24], glass: 'light' },
+  day:     { sky: ['#4f9fd8', '#9fd0ef', '#e7f4f6'], fg: '#2d4238', orb: ['#fffdf0', 262, 200, 22], glass: 'light' },
+  evening: { sky: ['#34336e', '#cf5f7a', '#ffb26e'], fg: '#261b30', orb: ['#ffd59a', 92, 232, 30], glass: 'dark' },
+  night:   { sky: ['#060a1c', '#121d45', '#2a3a6a'], fg: '#04060d', orb: ['#f1eedf', 262, 198, 18], glass: 'dark' },
 };
 const TNAME = { morning: '아침', day: '낮', evening: '저녁', night: '밤' };
 const autoTime = () => { const h = new Date().getHours(); return h < 5 ? 'night' : h < 9 ? 'morning' : h < 17 ? 'day' : h < 20 ? 'evening' : 'night'; };
@@ -1108,11 +1113,11 @@ function draw() {
       <path d="M0 3 L22 3 M0 9 L22 9 M0 15 L22 15 M0 21 L22 21" stroke="#6f6f6f" stroke-width="1.6" opacity=".7"/><path d="M3 0 L5 22 M13 0 L11 22" stroke="#d4d4d4" stroke-width="1.2" opacity=".6"/>
     </pattern>
   </defs><rect width="${W}" height="${Hh}" fill="url(#skyg)"/>`;
-  if (time === 'night') svg += Array.from({ length: 60 }, (_, i) => `<circle class="tw" style="animation-delay:-${(i * .37) % 3}s" cx="${(i * 97) % W}" cy="${100 + (i * 53) % 260}" r="${i % 7 ? .9 : 1.6}" fill="#fff"/>`).join('');
+  if (time === 'night') svg += Array.from({ length: 60 }, (_, i) => `<circle class="tw" style="animation-delay:-${(i * .37) % 3}s" cx="${(i * 97) % W}" cy="${170 + (i * 53) % 190}" r="${i % 7 ? .9 : 1.6}" fill="#fff"/>`).join('');
   const [oc, ox, oy, orr] = t.orb;
   if (stage < 4) svg += `<circle cx="${ox}" cy="${oy}" r="${orr * 4}" fill="url(#orbglow)"/><circle cx="${ox}" cy="${oy}" r="${orr}" fill="${oc}"/>`;
   const nCloud = [2, 2, 3, 4, 6][stage], cc = mix(g(sHor), stage >= 3 ? '#555a66' : '#ffffff', time === 'night' ? .08 : .55);
-  svg += Array.from({ length: nCloud }, (_, i) => `<g class="drift" style="animation-duration:${60 + i * 25}s;animation-delay:-${i * 17}s"><ellipse cx="${60 + i * 90}" cy="${110 + (i % 3) * 45}" rx="${50 + (i % 2) * 20}" ry="12" fill="${cc}" opacity="${stage >= 3 ? .85 : .6}"/></g>`).join('');
+  svg += Array.from({ length: nCloud }, (_, i) => `<g class="drift" style="animation-duration:${60 + i * 25}s;animation-delay:-${i * 17}s"><ellipse cx="${60 + i * 90}" cy="${196 + (i % 3) * 30}" rx="${50 + (i % 2) * 20}" ry="12" fill="${cc}" opacity="${stage >= 3 ? .85 : .6}"/></g>`).join('');
   if (time === 'day' && stage < 3) svg += `<g class="birds" fill="none" stroke="${L(.6)}" stroke-width="1.6"><path d="M80 200 q5 -5 10 0 q5 -5 10 0"/><path d="M104 186 q4 -4 8 0 q4 -4 8 0"/></g>`;
   svg += `<path d="${layerPath(FAR)}" fill="${L(.22)}"/><rect y="200" width="${W}" height="110" fill="url(#mist)"/>`;
   svg += `<path d="${layerPath(MID)}" fill="${L(.42)}"/>` + [30, 70, 250, 290, 330].map((x, i) => pine(x, MID(x) + 6, 40 + (i % 2) * 14, L(.42))).join('') + `<rect y="290" width="${W}" height="70" fill="url(#mist)"/>`;
@@ -1449,7 +1454,13 @@ function renderForm() {
   $('favRow').hidden = editing;
   sizeAmount();
 }
-function sizeAmount() { const el = $('amount'); el.style.width = Math.max(1.5, el.value.length + 0.6) + 'ch'; }
+const measure = document.createElement('canvas').getContext('2d');
+function sizeAmount() {
+  const el = $('amount'), cs = getComputedStyle(el);
+  measure.font = `${cs.fontSize} ${cs.fontFamily}`;
+  el.style.width = Math.ceil(measure.measureText(el.value || el.placeholder).width + 14) + 'px';
+}
+document.fonts && document.fonts.ready.then(() => sizeAmount());
 function setType(t) {
   form.type = t;
   if (!CATS[t].some(([c]) => c === form.category)) form.category = '';
