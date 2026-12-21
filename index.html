@@ -71,16 +71,33 @@ main { position: relative; z-index: 1; pointer-events: none; }
 body[data-view=add] .camp { position: absolute; bottom: auto; height: var(--page-h, 100vh); }
 .camp::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .5s; pointer-events: none; }
 body:not([data-view=add]) .camp::after { opacity: .3; }
-body:not([data-view=add]) #camp :is(#back, #front, #actor > *, #seatFront, #bubble, #fx, #zzz, .coin) { opacity: 0; transition: opacity .4s; }
-#camp :is(#back, #front, #actor > *, #seatFront, #bubble, #fx) { transition: opacity .4s; }
+body:not([data-view=add]) #camp :is(#back, #front, #actor, #seatFront, #bubble, #fx, #zzz, .coin) { visibility: hidden; }
 main .view > * { pointer-events: auto; }
-.camp-space { height: var(--camp-space, 50vh); transition: height .7s cubic-bezier(.3, .9, .3, 1); }
+.camp-space { height: var(--camp-space, 50vh); }
 html { background-color: var(--camp-ground, #1d1811); }
 nav { background: color-mix(in srgb, var(--paper) 72%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-/* content slides in when a tab opens */
-.view { animation: view-in .4s ease-out; }
-@keyframes view-in { from { opacity: 0; transform: translateY(14px); } }
-.cal .day, .totals, .daypanel, .tax .field { backdrop-filter: blur(2px); }
+/* 달력, 요약 and 세금 fit one screen: the page doesn't scroll, only their long lists do */
+body:is([data-view=cal], [data-view=sum], [data-view=tax]) main {
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px); display: flex; flex-direction: column; }
+body:is([data-view=cal], [data-view=sum], [data-view=tax]) .camp-space { height: 0; }
+body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax] main #tax { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+:is(#cal, #sum, #tax) > * { flex: none; }
+#cal .month, #sum .month { margin-top: -6px; }
+#cal .daypanel { flex: 0 1 auto; min-height: 96px; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 6px; }
+#cal .daypanel .list { flex: 1 1 auto; min-height: 0; max-height: none; }
+#cal .cal { margin-bottom: 4px; }
+#sum #list { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0; }
+#sum .qtotal:empty { display: none; }
+.taxin { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tax .taxin .field { width: auto; margin: 2px 0 4px; }
+.taxcards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.taxcards .card { margin: 0; padding: 8px 6px; }
+.taxcards .card h2 { font-size: 24px; margin: 0 0 4px; }
+.taxcards .big { font-size: 22px; }
+.taxcards .lbl { font-size: 13px; }
+/* content fades in when a tab opens */
+.view { animation: view-in .22s ease-out; }
+@keyframes view-in { from { opacity: 0; } }
 .camp svg { position: absolute; left: 0; right: 0; top: 0; margin: 0 auto; display: block; width: min(100%, 560px); height: auto; user-select: none; -webkit-user-select: none;
   transform: translateY(calc(-1 * var(--camp-shift, 0px))); transition: transform .7s cubic-bezier(.3, .9, .3, 1); }
 @media (min-width: 520px) { .camp { margin-top: 0; border-radius: 0 0 26px 26px; overflow: hidden; } }
@@ -358,11 +375,12 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
   <section id="tax" class="view tax">
     <h1 class="title">세금 계산기</h1>
-    <span class="lbl">월급 (HK$)</span>
-    <label class="rough field"><input id="tSal" inputmode="decimal" placeholder="0" autocomplete="off"></label>
-    <div class="small" id="tSalSrc" style="margin:-6px 0 10px"></div>
-    <span class="lbl">연 보너스 (HK$)</span>
-    <label class="rough field"><input id="tBonus" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+    <div class="taxin">
+      <div><span class="lbl">월급 (HK$)</span><label class="rough field"><input id="tSal" inputmode="decimal" placeholder="0" autocomplete="off"></label></div>
+      <div><span class="lbl">연 보너스 (HK$)</span><label class="rough field"><input id="tBonus" inputmode="decimal" placeholder="0" autocomplete="off"></label></div>
+    </div>
+    <div class="small" id="tSalSrc"></div>
+    <div class="taxcards">
     <div class="rough card">
       <h2>MPF (매달)</h2>
       <div class="kv"><span class="lbl">내가 내는 돈 (월급에서 빠짐)</span><span class="big" id="mEe"></span></div>
@@ -374,6 +392,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <div class="kv"><span class="lbl">예상 세금</span><span class="big exp" id="tTax"></span></div>
       <div class="kv"><span class="lbl">매달 모아둘 돈</span><span class="big" id="tMonth"></span></div>
       <div class="small" id="tHow"></div>
+    </div>
     </div>
     <p class="small">기본공제 HK$145,000 · MPF 공제 최대 18,000 · 누진 2/6/10/14/17% 또는 표준 15% 중 낮은 쪽.<br>추정치예요. 실제 세금은 IRD 고지서 기준.</p>
   </section>
@@ -1335,9 +1354,9 @@ function layout() {
   const H = Math.ceil(Math.max(innerHeight + 380 * s, view === 'add' ? pageH : 0) / s), changed = Math.abs(170 + H - bottomY) > 40;
   if (changed) { bottomY = 170 + H; el.setAttribute('viewBox', `0 170 390 ${H}`); }
   const shift = 0;
-  const space = view === 'add' ? (668 - 170) * s - pad : 96 * s;
+  const space = view === 'add' ? (668 - 170) * s - pad : 0;
   const root = document.documentElement.style;
-  root.setProperty('--camp-shift', shift.toFixed(0) + 'px'); root.setProperty('--camp-space', Math.max(120, space).toFixed(0) + 'px');
+  root.setProperty('--camp-shift', shift.toFixed(0) + 'px'); root.setProperty('--camp-space', Math.max(0, space).toFixed(0) + 'px');
   return changed;
 }
 let view = 'add';
@@ -1375,8 +1394,8 @@ return {
   // switching tabs: 복슬이 goes to that tab's spot (or back to its routine on 입력)
   scene(v) {
     if (!started || v === view) return;
-    view = v; layout(); interrupt(); renderWorld(); drawActor(); const id = runId;
-    if (v === 'add') routine();   // other tabs: the campsite and 복슬이 fade out; only the landscape stays
+    view = v; layout(); interrupt(); if (v === 'add') drawActor();
+    if (v === 'add') routine();   // other tabs hide the campsite and 복슬이; only the landscape stays
   },
 };
 })();
@@ -1482,7 +1501,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.3.2';
+const APP_VERSION = '3.4.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 

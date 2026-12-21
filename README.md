@@ -105,3 +105,8 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - Ambience loops are recordings in `sfx/` (mono 48 kbps mp3, ~420 KB total, fetched only when ambience is on): fire, birds (morning/day), rain (파산). Crickets at dusk/night are synthesized.
 - Sources (Wikimedia Commons, trimmed and looped): "Fire Crackle" by Dma62 (CC0), "Common Blackbird song (Turdus merula)" by Diana Tudor (CC BY 4.0), "Regen in de tent" by luc de bruijn (CC BY 3.0). The credits are shown in ⚙ settings. CC BY-SA recordings were skipped on purpose.
 - Defaults: effects on, ambience off; both are switches in ⚙. iOS plays nothing in silent mode and only after the first touch.
+
+## 3.4.0 (2026-12-21)
+- 달력, 요약 and 세금 fit one screen: the page doesn't scroll; only the day's entries (달력) and the entry list (요약) scroll inside their own box. 세금 puts salary/bonus side by side and the two result cards side by side.
+- Smoother tab switches: no backdrop blur on calendar cells, no fading of the filtered campsite layers (they're just hidden), no animated spacer, and the scene isn't redrawn on a switch. Content only fades in (0.22 s).
+- Start-up survives a cache with a missing list (`normalize()`), and errors show as an "오류:" toast (3.3.1–3.3.2).
