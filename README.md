@@ -114,4 +114,4 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 ## 3.5.0 (2026-12-21)
 - Tab switches slide the content in from the side of the tab you came from (order 입력 → 달력 → 요약 → 세금 → ⚙), transform + opacity only.
 - 달력 and 요약: swipe left = next month, swipe right = previous month, anywhere on the tab except the tab bar; the arrows animate the same way (`changeMonth`). Those tabs set `touch-action: pan-y` and `overscroll-behavior-x: none`, otherwise the browser takes the sideways swipe as its own back gesture.
-- 세금 sits mid-screen below the scenery; the tax footnote and the calendar hint were removed (3.4.1–3.4.3).
+- The tax footnote and the calendar hint were removed (3.4.3). 세금 is top-aligned again (3.5.1; mid-screen was tried in 3.4.1–3.5.0).

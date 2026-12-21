@@ -91,8 +91,6 @@ body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax
 /* sideways swipes change the month, so the browser may only scroll these vertically */
 body:is([data-view=cal], [data-view=sum]) :is(main, .camp) { touch-action: pan-y; }
 html, body { overscroll-behavior-x: none; }
-/* 세금 is short: sit it in the middle of the screen with the landscape above */
-body[data-view=tax] main #tax { justify-content: center; padding-top: 16vh; }
 .taxin { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tax .taxin .field { width: auto; margin: 2px 0 4px; }
 .taxcards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
@@ -1504,7 +1502,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.5.0';
+const APP_VERSION = '3.5.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
