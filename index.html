@@ -328,18 +328,61 @@ const CATS = {
   income: [['급여', '💰'], ['기타', '📦']],
 };
 const ICON = Object.fromEntries([...CATS.expense, ...CATS.income]);
-// First match wins. One-letter keywords must match a whole word; longer ones match anywhere in a word.
-// Spoken forms (엠티알, 맥날 …) are listed next to the written ones.
+// Word bank for a Hong Kong resident starting office work (user-approved, 2026-12-21).
+// First match wins, so the order of the groups matters (주거 before 공과금 catches 가스레인지, etc.).
+// Whole-word only: one-letter words, ASCII codes of 3 letters or fewer, and words marked with '='.
+// Everything else also matches inside a longer word (점심값 -> 점심).
+// Spoken forms (엠티알, 맥날 …) sit next to the written ones, because dictation writes either.
 const KEYWORDS = [
-  ['income', '급여', ['월급', '급여', 'salary', '보너스', 'bonus']],
-  ['expense', '교통', ['mtr', '엠티알', '엠티아르', '지하철', '버스', 'bus', '택시', 'taxi', 'uber', '우버', '페리', 'ferry', '트램', 'tram', '미니버스', '옥토퍼스', 'octopus']],
-  ['expense', '식비', ['점심', '저녁', '아침', '밥', '커피', 'coffee', '스벅', '스타벅스', 'starbucks', '맥도날드', '맥날', 'mcd', '세븐', '7-11', '편의점', '마트', '식당', '배달', 'foodpanda', 'deliveroo', '간식', '빵', '차찬텡']],
-  ['expense', '주거', ['월세', 'rent', '관리비', '집세']],
-  ['expense', '공과금', ['전기', '전기세', '가스', '수도', '통신', '핸드폰', '휴대폰', '폰비', '인터넷', 'clp', 'hkelectric', 'towngas']],
-  ['expense', '건강', ['약', '병원', '약국', 'clinic', '치과', '진료', '왓슨스', 'watsons', 'mannings']],
-  ['expense', '여가', ['영화', '게임', '술', '맥주', '넷플릭스', 'netflix', '스포티파이', 'spotify', '노래방', '여행']],
-  ['expense', '쇼핑', ['옷', '쇼핑', '유니클로', 'uniqlo', '타오바오', 'taobao', 'hktvmall', '아마존', 'amazon', '이케아', 'ikea']],
+  ['income', '급여', ['월급', '급여', 'salary', '보너스', 'bonus', '상여', '인센티브', 'incentive', '성과급', '수당', '야근수당']],
+  ['income', '기타', ['용돈', '환급', '세금환급', '=이자', '캐시백', 'cashback', '리베이트', '중고판매']],
+  ['expense', '교통', ['mtr', '엠티알', '엠티아르', '지하철', '전철', '버스', 'bus', 'kmb', '케이엠비', '시티버스', 'citybus', '미니버스', '미니밴', 'gmb',
+    '레드미니버스', '그린미니버스', '트램', 'tram', '딩딩', '페리', 'ferry', '스타페리', '마카오페리', '터보젯', 'turbojet', 'lrt', '경전철',
+    '택시', 'taxi', 'hktaxi', '우버', 'uber', '디디', 'didi', '주차', '톨비', '터널비', '주유', '기름값',
+    '공항철도', '에어포트익스프레스', 'airport', '공항버스', 'a21', '고속철', '고속열차', 'xrl', '직통버스', '크로스보더', '셔틀',
+    '옥토퍼스', 'octopus', '출퇴근', '교통비', '공유자전거']],
+  ['expense', '식비', ['점심', '저녁', '아침', '브런치', '야식', '밥', '식사', '회식', '팀점심', '도시락', '런치', 'lunch', 'dinner', '구내식당', '캔틴', 'canteen', '푸드코트',
+    '커피', 'coffee', '카페', 'cafe', '스벅', '스타벅스', 'starbucks', '퍼시픽커피', 'pacific', '아라비카', 'arabica', '블루보틀', '라떼', '밀크티', '버블티', '공차',
+    '차찬텡', '차찬탱', '맥도날드', '맥날', 'mcd', 'mcdonald', '케이에프씨', 'kfc', '버거킹', '서브웨이', '대가락', '카페드코랄', '페어우드', 'fairwood', '맥심', 'maxim',
+    '탐자이', '쌈겁', '미씽', '요시노야', '스시로', 'sushiro', '피자헛', '도미노', '취와', 'tsuiwah', '타이힝', 'taihing', '란퐁유엔', '막스누들', '이치란', 'ichiran',
+    '겐키스시', 'genki', '페퍼런치', 'pepperlunch', '쉐이크쉑', 'shakeshack', '프레타망제', 'pret', '=마나', '팀호완', 'timhowan', '이자카야',
+    '딤섬', '얌차', '완탕', '차슈', '거위구이', '훠궈', '핫팟', '포케', '샐러드', '고기', '에그타르트', '타이청', 'taicheong', '생호노레', 'sainthonore', '아롬', 'arome',
+    '케이크', '디저트', '아이스크림', '젤라또', '빵', '빵집', '베이커리', '간식', '과자', '음료', '생수',
+    '마트', '장보기', '슈퍼', '수퍼마켓', '웰컴', 'wellcome', '파큰샵', '파크앤샵', 'parknshop', '마켓플레이스', '시티수퍼', 'citysuper', '=이온', 'aeon',
+    '돈키', '돈키호테', '야타', 'yata', '=유니', 'uny', '테이스트', '퓨전', '제이슨스', '채소', '과일', '쌀',
+    '편의점', '세븐', '7-11', '써클케이', 'circlek', '배달', '푸드판다', 'foodpanda', '딜리버루', 'deliveroo', '=키타', 'keeta', '식당', '커피챗', '간식비']],
+  ['expense', '주거', ['월세', '집세', '=렌트', 'rent', '관리비', '보증금', '디파짓', 'deposit', '부동산', '중개수수료', '에이전트비', '이사', '이삿짐', '열쇠',
+    '가구', '침대', '매트리스', '커튼', '청소', '청소도우미', '클리닝', '세탁', '빨래방', '코인빨래', '드라이클리닝', '수선', '수리비', '가스레인지', '에어컨', '제습기']],
+  ['expense', '공과금', ['전기', '전기세', '전기요금', 'clp', '씨엘피', 'hk일렉트릭', 'hkelectric', '가스', '가스비', '타운가스', 'towngas', '수도', '수도세', '물값',
+    '통신', '통신비', '핸드폰', '휴대폰', '폰비', '폰요금', '요금제', '데이터', '유심', '심카드', 'csl', '스마톤', 'smartone', '=쓰리', '3hk', '차이나모바일', '차이나유니콤',
+    '클럽심', 'clubsim', '1o1o', '원오원오', '인터넷', '와이파이', 'wifi', '브로드밴드', 'hkbn', '넷비게이터', 'netvigator']],
+  ['expense', '건강', ['약', '약국', '병원', '클리닉', 'clinic', '의원', '진료', '진찰', '치과', 'dentist', '안과', '한의원', '검진', '건강검진', '물리치료',
+    '퀄리티헬스케어', 'qhms', '타운헬스', '양화병원', 'sanatorium', '마틸다', 'matilda', '응급실', 'a&e', '엑스레이', '혈액검사', '예방접종', '백신', '처방',
+    '안경', '렌즈', '콘택트렌즈', 'opsm', '감기약', '진통제', '파나돌', 'panadol', '마스크', '소독약', '반창고', '한약', '피부과', '마사지', '발마사지', '지압',
+    '왓슨스', 'watsons', '매닝스', 'mannings', '영양제', '비타민',
+    '헬스', '헬스장', 'gym', '피트니스', 'fitness', '퓨어피트니스', 'purefitness', '퓨어요가', 'pureyoga', '스냅피트니스', 'snapfitness', '애니타임', 'anytime',
+    '피트니스퍼스트', 'fitnessfirst', '피지컬', 'physical', '고지', 'goji', '어서스', 'ursus', 'f45', '크로스핏', 'crossfit', '오렌지씨어리', 'orangetheory',
+    '플라이휠', 'flywheel', 'pt', '피티', '개인레슨', '요가', '필라테스', 'pilates', '스피닝', '복싱', 'boxing', '주짓수', '무에타이', '클라이밍', '볼더링', 'justclimb',
+    '수영', '배드민턴', '테니스', '스쿼시', '골프', '스크린골프', '러닝', '마라톤', 'lcsd', '강문서', '코트예약',
+    '프로틴', '단백질', '보충제', '크레아틴', '요가매트']],
+  ['expense', '여가', ['영화', '영화관', '시네마', 'cgv', 'mcl', '브로드웨이시네마', '콘서트', '공연', '뮤지컬', '전시', '박물관',
+    '넷플릭스', 'netflix', '스포티파이', 'spotify', '유튜브프리미엄', '디즈니', 'disney', '애플뮤직', '챗지피티', 'chatgpt', '클로드', '아이클라우드', 'icloud',
+    '구글원', '듀오링고', 'duolingo', '웹툰', '리디', '밀리의서재',
+    '술', '맥주', '소주', '와인', '바', '펍', 'pub', '란콰이퐁', 'lkf', '소호', '노래방', 'ktv', '볼링', '당구', '방탈출', '보드게임', '클럽', 'club', '생일파티', '모임', '동기모임',
+    '게임', '스팀', 'steam', '플스', 'playstation', '닌텐도', 'nintendo', '현질',
+    '여행', '항공', '항공권', '비행기', '호텔', '숙소', '에어비앤비', 'airbnb', '클룩', 'klook', '트립닷컴', 'trip', '마카오', '선전', '심천', '오션파크', '디즈니랜드', '피크트램',
+    '하이킹', '캠핑', '바베큐', 'bbq', '해변', '요트', '피크닉', '책', '책값', '서점', '교보', '킨들', 'kindle', '오디블', 'audible']],
+  ['expense', '쇼핑', ['옷', '쇼핑', '유니클로', 'uniqlo', '=자라', 'zara', '에이치앤엠', 'hm', '=지유', 'gu', '=무지', '무인양품', 'muji', '=코스', 'cos', '마시모두띠', 'massimodutti',
+    '찰스앤키스', 'charles', '룰루레몬', 'lululemon', '나이키', 'nike', '아디다스', 'adidas', '데카트론', 'decathlon', '뉴발란스', '아식스', '운동복', '운동화',
+    '정장', '수트', '셔츠', '넥타이', '구두', '신발', '가방',
+    '다이소', 'daiso', '이케아', 'ikea', '재팬홈', '생활용품', '세제', '휴지', '문구', '사무용품', '노트',
+    '타오바오', 'taobao', '티몰', 'hktvmall', '아마존', 'amazon', '쿠팡', '지마켓', '=알리', 'aliexpress', '택배', '배송비',
+    '애플', 'apple', '아이폰', '에어팟', '포트리스', 'fortress', '브로드웨이', '노트북', '충전기',
+    '화장품', 'sasa', '올리브영', '봉쥬르', 'bonjour', '세포라', 'sephora', '이니스프리', '스킨케어', '선크림', '향수', '미용실', '헤어컷', '=펌', '네일']],
+  ['expense', '기타', ['선물', '축의금', '조의금', '경조사', '기부', '보험', '보험료', '수수료', '은행수수료', '송금', '학자금', '대출', '벌금', '세금',
+    '강의', '수업', '학원', '자격증', '시험', '시험비', 'cfa', '어학', '토익', '비자', '비자연장', '신분증', 'hkid', '여권', '서류', '공증', '번역']],
 ];
+const wholeOnly = k => k.startsWith('=') || k.length === 1 || (/^[\x00-\x7f]+$/.test(k) && k.length <= 3);
 
 // ---------- Pure logic (covered by the ?test self-check) ----------
 function todayStr(d = new Date()) {
@@ -366,11 +409,13 @@ function koNum(t) {
   }
   return seen ? total + sec + cur : null;
 }
+// Real words made only of numeral syllables; never turned into numbers ("이사" = moving, not 2·4).
+const NOT_NUMBERS = ['이사'];
 // Turns spoken numbers into digits. Whole words only, so "다이소" stays "다이소".
 function normalizeNumbers(text) {
   text = text.replace(/(\d+)\s*만\s*(\d+)\s*천/g, (m, a, b) => String(a * 10000 + b * 1000))
              .replace(/(\d+)\s*만/g, (m, a) => String(a * 10000)).replace(/(\d+)\s*천/g, (m, a) => String(a * 1000));
-  const isK = w => /^[영공일이삼사오육칠팔구십백천만]+$/.test(w);
+  const isK = w => /^[영공일이삼사오육칠팔구십백천만]+$/.test(w) && !NOT_NUMBERS.includes(w);
   const frac = w => '.' + [...w].map(c => KD[c]).join('');
   const toks = text.split(/\s+/).filter(Boolean), out = [];
   for (let i = 0; i < toks.length; i++) {
@@ -400,7 +445,7 @@ function categorize(memo, rows) {
   const best = Object.entries(hits).sort((a, b) => b[1].n - a[1].n || b[1].last.localeCompare(a[1].last))[0];
   if (best) { const [type, category] = best[0].split('|'); return { type, category }; }
   for (const [type, category, keys] of KEYWORDS) {
-    if (keys.some(k => k.length === 1 ? words.includes(k) : words.some(w => w.includes(k)))) return { type, category };
+    if (keys.some(k => wholeOnly(k) ? words.includes(k.replace(/^=/, '')) : words.some(w => w.includes(k)))) return { type, category };
   }
   return null;
 }
@@ -570,14 +615,25 @@ function selfTest() {
   eq(ps('엠티알 십이'), [T, [['엠티알', 12, 'expense', '교통', false]]], 'spoken mtr');
   eq(ps('어제 점심 사십오 점 오 커피 삼십'), ['2026-12-20', [['점심', 45.5, 'expense', '식비', false], ['커피', 30, 'expense', '식비', false]]], 'two items');
   eq(ps('월급 이만 오천'), [T, [['월급', 25000, 'income', '급여', false]]], 'salary');
-  eq(ps('다이소에서 수납함 이백오십'), [T, [['다이소에서 수납함', 250, 'expense', '기타', true]]], 'unknown, 다이소 not a number');
+  eq(ps('다이소에서 수납함 이백오십'), [T, [['다이소에서 수납함', 250, 'expense', '쇼핑', false]]], '다이소 is a shop, not a number');
+  eq(ps('뽑기 이백오십'), [T, [['뽑기', 250, 'expense', '기타', true]]], 'unknown word');
   eq(ps('7-11 30'), [T, [['7-11', 30, 'expense', '식비', false]]], '7-11 keeps its digits');
   eq(ps('HK$12 버스'), [T, [['버스', 12, 'expense', '교통', false]]], 'number first');
   eq(ps('약속 200'), [T, [['약속', 200, 'expense', '기타', true]]], 'one-letter keyword needs a whole word');
   eq(ps('점심 1만 2천'), [T, [['점심', 12000, 'expense', '식비', false]]], '1만 2천');
   eq(ps('사십오점오 커피'), [T, [['커피', 45.5, 'expense', '식비', false]]], 'glued decimal');
   eq(parseSpeech('택시', [], T).items[0].noAmount, true, 'no amount');
-  eq(ps('불고기 삼십불'), [T, [['불고기', 30, 'expense', '기타', true]]], 'unit only after a number');
+  eq(ps('불고기 삼십불'), [T, [['불고기', 30, 'expense', '식비', false]]], 'unit only after a number');
+  // Word bank: tricky cases where a short word sits inside another one.
+  const cat = s => { const c = categorize(s, []); return c ? c.type + ' ' + c.category : null; };
+  eq([cat('유니클로'), cat('이자카야'), cat('세금 환급'), cat('가스레인지'), cat('브로드웨이 시네마'), cat('헬스장'), cat('클럽심'),
+      cat('마카오페리'), cat('짐 보관'), cat('렌트카'), cat('hm'), cat('hmm'), cat('사무실 커피챗')],
+     ['expense 쇼핑', 'expense 식비', 'income 기타', 'expense 주거', 'expense 여가', 'expense 건강', 'expense 공과금',
+      'expense 교통', null, null, 'expense 쇼핑', null, 'expense 식비'], 'word bank conflicts');
+  // No keyword may look like a Korean numeral (it would be turned into a number before matching).
+  eq(KEYWORDS.flatMap(([, , ks]) => ks).map(k => k.replace(/^=/, '')).filter(k => koNum(k) !== null && !NOT_NUMBERS.includes(k)), [], 'no numeral-looking keywords');
+  eq(ps('이사 오백'), [T, [['이사', 500, 'expense', '주거', false]]], '이사 stays a word');
+  eq(ps('f45 300 1o1o 168'), [T, [['f45', 300, 'expense', '건강', false], ['1o1o', 168, 'expense', '공과금', false]]], 'codes with digits stay words');
   eq(ps('택시 80달러'), [T, [['택시', 80, 'expense', '교통', false]]], 'unit after digits');
   const hist = [{ type: 'expense', category: '쇼핑', memo: '다이소', createdAt: '2026-12-01' },
                 { type: 'expense', category: '기타', memo: 'mtr', createdAt: '2026-12-02' },
