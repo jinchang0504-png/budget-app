@@ -99,3 +99,9 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - The campsite and 복슬이 are only on 입력. On 달력, 요약 and 세금 they fade out and the landscape is dimmed by 30% behind the content (option A; option B was a plain tone-down).
 - Walking: 복슬이 uses a front lane and a back lane and crosses only at the gaps beside the fire and at the right edge, so it no longer walks through the fire, log or box. On the back lane it is drawn behind them. It no longer jumps back to the front row when interrupted.
 - The tab bar is frosted glass.
+
+## 3.3.0 sound (2026-12-21)
+- `Sound` module in `index.html`. Short effects are synthesized with Web Audio: footsteps, axe, whoosh, fire flare, sizzle, nom, box creak, tent zip, snore; plus app sounds: coin on save, coins for income, thud when the budget is crossed, mic on/off, tab pop, ding for new emailed payments.
+- Ambience loops are recordings in `sfx/` (mono 48 kbps mp3, ~420 KB total, fetched only when ambience is on): fire, birds (morning/day), rain (파산). Crickets at dusk/night are synthesized.
+- Sources (Wikimedia Commons, trimmed and looped): "Fire Crackle" by Dma62 (CC0), "Common Blackbird song (Turdus merula)" by Diana Tudor (CC BY 4.0), "Regen in de tent" by luc de bruijn (CC BY 3.0). The credits are shown in ⚙ settings. CC BY-SA recordings were skipped on purpose.
+- Defaults: effects on, ambience off; both are switches in ⚙. iOS plays nothing in silent mode and only after the first touch.

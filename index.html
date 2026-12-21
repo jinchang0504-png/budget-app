@@ -383,7 +383,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     <button class="linkbtn" id="back">← 돌아가기</button>
 
     <h2>예산 (모든 기기 공유)</h2>
-    <span class="lbl">한 달 예산 HK$ · 불씨가 이걸 기준으로 커져</span>
+    <span class="lbl">한 달 예산 HK$ · 복슬이 살림이 이걸 기준으로 바뀌어</span>
     <label class="rough field" style="width:220px;margin:2px auto"><input id="budget" inputmode="decimal" placeholder="없음" autocomplete="off"></label>
     <span class="lbl" style="margin-top:10px">카테고리별 예산 (비우면 없음)</span>
     <div class="catgrid" id="catBudgets"></div>
@@ -392,6 +392,13 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     <h2>고정지출 · 즐겨찾기</h2>
     <p>날짜를 정해두면 매달 그날 이후 앱을 처음 열 때 자동으로 기록돼.<br>즐겨찾기는 직접 입력에서 "☆ 즐겨찾기에도 추가"로 만들어.</p>
     <ul class="favlist" id="favList"></ul>
+
+    <h2>소리</h2>
+    <label class="favcheck"><input type="checkbox" id="sfxOn"> 효과음 (복슬이 행동 · 기록 · 마이크 · 탭)</label>
+    <label class="favcheck"><input type="checkbox" id="ambOn"> 배경 소리 (모닥불 · 새 · 귀뚜라미 · 비)</label>
+    <p class="small">아이폰이 무음 모드면 안 들려. 배경 소리는 앱을 보고 있을 때만 나와.<br>
+      녹음 출처: 모닥불 "Fire Crackle" Dma62 (CC0) · 새 "Common Blackbird song" Diana Tudor (CC BY 4.0) ·
+      비 "Regen in de tent" luc de bruijn (CC BY 3.0), Wikimedia Commons. 잘라서 반복 재생용으로 편집함.</p>
 
     <h2>밤 9시 알림</h2>
     <p>매일 밤 9시에 메일로 온 결제를 확인해서, 확인할 게 있으면 가계부 아이콘으로 알려줘.<br>아이폰은 홈 화면에 추가한 가계부 앱에서만 켤 수 있어.</p>
@@ -708,6 +715,110 @@ const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i,
 // 복슬이 is the user's own drawing (dust/*.png). It lives at a campsite whose shelter, food and wood
 // follow the budget stage (0 갑부 … 4 파산), and whose sky follows the time of day.
 // It acts on its own (chops wood, feeds the fire, grills food, sleeps); taps send it to do things.
+// ---------- Sound: short effects are synthesized; ambience loops are recordings in sfx/ ----------
+// Effects default on, ambience default off; both toggles live in ⚙. iPhone in silent mode plays nothing,
+// and iOS only lets audio start after the first touch, so the context is created/resumed on pointerdown.
+const Sound = (() => {
+  let ctx = null, out = null, ambGain = null;
+  const on = { sfx: localStorage.sfx !== 'off', amb: localStorage.amb === 'on' };
+  const ensure = () => {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      ctx = new AC(); out = ctx.createGain(); out.gain.value = .9; out.connect(ctx.destination);
+      ambGain = ctx.createGain(); ambGain.gain.value = 0; ambGain.connect(out);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  };
+  addEventListener('pointerdown', () => { ensure(); if (on.amb) ambience(); }, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume(); });
+
+  // building blocks
+  const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+  function tone(f0, f1, dur, type = 'sine', vol = .2, at = 0) {
+    const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    env(g, t, .005, vol, dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + .05);
+  }
+  let noiseBuf = null;
+  function noise(dur, ftype, f0, f1, q, vol, at = 0, attack = .005) {
+    if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = ctx.currentTime + at, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noiseBuf; src.loop = true; f.type = ftype; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    env(g, t, attack, vol, dur); src.connect(f).connect(g).connect(out); src.start(t, Math.random()); src.stop(t + attack + dur + .05);
+  }
+  const FX = {
+    step:   () => noise(.07, 'lowpass', 900 + Math.random() * 300, 500, .7, .06),
+    chop:   () => { tone(170, 80, .14, 'sine', .35); noise(.05, 'bandpass', 1800, 1200, 2, .25); },
+    whoosh: () => noise(.35, 'bandpass', 350, 1600, 1.2, .14, 0, .12),
+    flare:  () => { for (let i = 0; i < 7; i++) noise(.03 + Math.random() * .03, 'highpass', 1500 + Math.random() * 2500, 1200, .8, .12 + Math.random() * .1, i * .05 + Math.random() * .04); noise(.5, 'lowpass', 600, 300, .5, .08, 0, .05); },
+    sizzle: (dur = 5) => { const n = Math.floor(dur * 6); for (let i = 0; i < n; i++) noise(.12 + Math.random() * .1, 'highpass', 4000 + Math.random() * 2500, 3500, .6, .035 + Math.random() * .03, i / 6 + Math.random() * .1, .03); },
+    nom:    () => { tone(560, 380, .07, 'triangle', .2); tone(480, 330, .08, 'triangle', .16, .09); },
+    creak:  () => { const t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+                    o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(230, t + .45); lfo.frequency.value = 28; lg.gain.value = 18; lfo.connect(lg).connect(o.frequency);
+                    f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3; env(g, t, .04, .07, .45); o.connect(f).connect(g).connect(out); o.start(t); lfo.start(t); o.stop(t + .55); lfo.stop(t + .55); },
+    zip:    () => { for (let i = 0; i < 16; i++) noise(.018, 'bandpass', 2200 + i * 90, 2400 + i * 90, 3, .09, i * .028); },
+    snore:  () => { noise(1.2, 'lowpass', 320, 220, 1, .07, 0, .5); tone(95, 80, 1.3, 'sine', .05); },
+    coin:   () => { tone(1318, 1318, .18, 'sine', .16); tone(1760, 1760, .35, 'sine', .14, .07); },
+    coins:  () => { for (let i = 0; i < 7; i++) { const f = 1200 + Math.random() * 900; tone(f, f, .16, 'sine', .11, i * (.06 + Math.random() * .05)); } },
+    thud:   () => { tone(120, 45, .45, 'sine', .45); noise(.25, 'lowpass', 400, 150, .7, .12); },
+    micOn:  () => tone(880, 880, .09, 'sine', .14),
+    micOff: () => tone(660, 520, .1, 'sine', .12),
+    tab:    () => tone(620, 760, .05, 'sine', .09),
+    ding:   () => { tone(1046, 1046, .7, 'sine', .14); tone(1568, 1568, .6, 'sine', .08, .02); },
+  };
+  function play(name, arg) { if (!on.sfx || !ensure() || document.hidden) return; FX[name] && FX[name](arg); }
+
+  // ambience: campfire always, birds by day, crickets at dusk/night, rain when broke
+  const loops = {}, buffers = {};
+  let scene = { time: 'day', stage: 2 }, crickTimer = null;
+  async function buffer(name) {
+    if (!buffers[name]) buffers[name] = fetch(`sfx/${name}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+    return buffers[name];
+  }
+  async function loop(name, want, vol) {
+    if (want && !loops[name]) {
+      loops[name] = { pending: true };
+      try {
+        const buf = await buffer(name), src = ctx.createBufferSource(), g = ctx.createGain();
+        if (!loops[name] || !loops[name].pending) return;
+        src.buffer = buf; src.loop = true; g.gain.value = 0; g.gain.linearRampToValueAtTime(vol, ctx.currentTime + 1.5);
+        src.connect(g).connect(ambGain); src.start(0, Math.random() * buf.duration); loops[name] = { src, g };
+      } catch (e) { delete loops[name]; }
+    } else if (!want && loops[name]) {
+      const l = loops[name]; delete loops[name];
+      if (l.src) { l.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 1); l.src.stop(ctx.currentTime + 1.1); }
+      else l.pending = false;
+    }
+  }
+  function crickets(want) {
+    clearInterval(crickTimer); crickTimer = null;
+    if (!want) return;
+    crickTimer = setInterval(() => {
+      if (!on.amb || !ctx || document.hidden) return;
+      const t = ctx.currentTime, f = 4300 + Math.random() * 500;
+      for (let i = 0; i < 3; i++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; env(g, t + i * .055, .006, .018, .035); o.connect(g).connect(ambGain); o.start(t + i * .055); o.stop(t + i * .055 + .06); }
+    }, 900);
+  }
+  function ambience() {
+    if (!ctx) return;
+    ambGain.gain.cancelScheduledValues(ctx.currentTime);
+    ambGain.gain.linearRampToValueAtTime(on.amb ? .55 : 0, ctx.currentTime + .8);
+    const { time, stage } = scene, night = time === 'evening' || time === 'night';
+    loop('fire', on.amb && stage < 4, .5);
+    loop('birds', on.amb && !night && stage < 3, .35);
+    loop('rain', on.amb && stage === 4, .45);
+    crickets(on.amb && night);
+  }
+  return {
+    play,
+    scene(time, stage) { scene = { time, stage }; if (ctx) ambience(); },
+    set(kind, value) { on[kind] = value; localStorage[kind] = value ? 'on' : 'off'; if (value) ensure(); ambience(); },
+    get: kind => on[kind],
+  };
+})();
+
 const STAGE_NAMES = ['갑부', '여유', '보통', '빠듯', '파산'];
 const Camp = (() => {
 let el = null;
@@ -1043,8 +1154,9 @@ async function walk(x, y, id) {
   act.sit = false; act.lift = 0;
   const keep = act.pose; if (keep !== 'carry') act.pose = 'down'; drawActor();
   part('actor').classList.add('walking');
+  const steps = setInterval(() => { if (view === 'add') Sound.play('step'); }, 300);
   try { for (const [px, py] of pts) await step(px, py, id); }
-  finally { part('actor')?.classList.remove('walking'); }
+  finally { clearInterval(steps); part('actor')?.classList.remove('walking'); }
   act.pose = keep; drawActor();
 }
 async function step(x, y, id) {
@@ -1092,7 +1204,7 @@ const A = {
     await walk(BLOCK.x + 42, BLOCK.y + 12, id); turnTo(-1); W_.blockLog = 1; say('장작 패자!', 1600);
     for (let i = 0; i < 3; i++) {
       act.pose = 'chopUp'; act.item = ITEM.axe('chopUp'); drawActor(); await wait(380, id);
-      act.pose = 'chopDown'; act.item = ITEM.axe('chopDown'); drawActor(); burst(BLOCK.x, BLOCK.y - m(.4, BLOCK.y), '#d8b080'); pop('탁!', BLOCK.x, BLOCK.y - 40); await wait(320, id);
+      act.pose = 'chopDown'; act.item = ITEM.axe('chopDown'); drawActor(); Sound.play('chop'); burst(BLOCK.x, BLOCK.y - m(.4, BLOCK.y), '#d8b080'); pop('탁!', BLOCK.x, BLOCK.y - 40); await wait(320, id);
     }
     W_.blockLog = 2; drawActor(); await wait(500, id);
     W_.blockLog = 0; W_.pile = Math.min(6, W_.pile + 2); act.item = ''; act.pose = 'up'; say('장작 두 개 완성!'); await wait(1600, id); act.pose = null; drawActor();
@@ -1102,23 +1214,23 @@ const A = {
     await walk(PILE.x + 30, PILE.y + 14, id); act.pose = 'pick'; drawActor(); await wait(500, id);
     W_.pile--; act.pose = 'carry'; act.item = ITEM.log('carry'); drawActor(); await wait(300, id);
     await walk(FIRE.x + 66, FIRE.y + 14, id); turnTo(-1);
-    act.pose = 'throw'; act.item = ''; drawActor(); await flyLog(toWorld(mid('carry')), [FIRE.x, FIRE.y - 14], id);
-    W_.fuel = Math.min(4, W_.fuel + 1); burst(FIRE.x, FIRE.y - 30, '#ffd27a', 12); drawActor(); say('화르륵!'); await wait(1600, id); act.pose = null; drawActor();
+    act.pose = 'throw'; act.item = ''; drawActor(); Sound.play('whoosh'); await flyLog(toWorld(mid('carry')), [FIRE.x, FIRE.y - 14], id);
+    W_.fuel = Math.min(4, W_.fuel + 1); Sound.play('flare'); burst(FIRE.x, FIRE.y - 30, '#ffd27a', 12); drawActor(); say('화르륵!'); await wait(1600, id); act.pose = null; drawActor();
   },
   async roast(id) {
     const f = FOOD[stage];
-    await walk(CRATE.x - 52, CRATE.y + 2, id); turnTo(1); act.pose = 'pick'; W_.crateOpen = true; drawActor(); await wait(700, id);
+    await walk(CRATE.x - 52, CRATE.y + 2, id); turnTo(1); act.pose = 'pick'; W_.crateOpen = true; drawActor(); Sound.play('creak'); await wait(700, id);
     if (!f || !W_.food) { act.pose = 'limp'; say('상자가 텅 비었어…', 2600); await wait(2600, id); W_.crateOpen = false; act.pose = null; drawActor(); return; }
     W_.food--; act.pose = 'carry'; act.item = ITEM.food('carry', f.raw); drawActor(); await wait(400, id); W_.crateOpen = false; drawActor();
     await walk(STICK.x - 20, STICK.y + 6, id); act.pose = 'pick'; drawActor(); await wait(400, id); W_.stickTaken = true; say(`${f.name} 꽂고…`, 1400);
     // sit where the stick tip reaches over the fire
     const k0 = ds(SEAT.y + 4) * U / ACT_K, tipLocal = fist(0, 'hold')[0] - 100 + 8;
     await walk(FIRE.x - (tipLocal - 100) * k0, SEAT.y + 4, id); turnTo(1); act.pose = 'hold'; act.item = ITEM.stick(f.raw); sitOnSeat();
-    say(`${f.name} 굽는 중…`, 0);
+    say(`${f.name} 굽는 중…`, 0); Sound.play('sizzle', 5.2);
     await tween(5200, id, p => { part('item').innerHTML = ITEM.stick(lerpC(f.raw, f.done, p)); if (Math.abs(p - .5) < .01) pop('뒤집뒤집', FIRE.x, FIRE.y - 90); });
     act.item = ITEM.stick(f.done) + `<path class="smoke" d="M${fist(0, 'hold')[0] - 92} ${fist(0, 'hold')[1] + 2} q-4 -8 2 -14" stroke="#eee" stroke-width="2" fill="none"/>`; say('다 익었다!', 1400); await wait(1400, id);
     act.pose = 'eat';
-    for (const k of [1, .66, .33]) { act.item = ITEM.bite(f.done, k); drawActor(); const w = toWorld(fist(0, 'eat')); burst(w[0], w[1], f.done, 4); pop('냠', w[0], w[1] - 20); await wait(700, id); }
+    for (const k of [1, .66, .33]) { act.item = ITEM.bite(f.done, k); drawActor(); const w = toWorld(fist(0, 'eat')); burst(w[0], w[1], f.done, 4); pop('냠', w[0], w[1] - 20); Sound.play('nom'); await wait(700, id); }
     act.item = ''; W_.stickTaken = false; act.pose = 'up'; say(`${f.line}`); await wait(2200, id); act.pose = null; drawActor();
   },
   async warm(id) {
@@ -1127,11 +1239,12 @@ const A = {
   async stretch(id) { act.pose = 'up'; say('으아~ 좋은 아침!'); await tween(1200, id, p => { act.lift = Math.sin(p * Math.PI) * 10; placeActor(); }); await wait(800, id); act.pose = null; drawActor(); },
   async stars(id) { await walk(232, FRONT_LANE, id); act.pose = 'down'; act.look = 'up'; say('별 진짜 많다…', 3200); await wait(4200, id); act.look = null; drawActor(); },
   async sleep(id) {
-    await walk(SHELTER.x, SHELTER.y + 8, id); W_.flap = true; say('졸려… 잘 자!', 1400); await wait(1200, id);
+    await walk(SHELTER.x, SHELTER.y + 8, id); W_.flap = true; Sound.play('zip'); say('졸려… 잘 자!', 1400); await wait(1200, id);
     await tween(500, id, p => { act.y = SHELTER.y + 8 - 6 * p; part('actor').style.opacity = 1 - p; placeActor(); });
     act.hidden = true; W_.flap = false; W_.sleeping = true; W_.lampOn = true; drawActor(); await wait(1600, id);
-    W_.lampOn = false; drawActor(); part('zzz').style.opacity = 1; await wait(10000, id);
-    part('zzz').style.opacity = 0; W_.lampOn = true; W_.flap = true; drawActor(); await wait(500, id);
+    W_.lampOn = false; drawActor(); part('zzz').style.opacity = 1;
+    for (let i = 0; i < 4; i++) { Sound.play('snore'); await wait(2500, id); }
+    part('zzz').style.opacity = 0; W_.lampOn = true; W_.flap = true; drawActor(); Sound.play('zip'); await wait(500, id);
     act.hidden = false; act.y = SHELTER.y + 8; W_.sleeping = false; W_.lampOn = false; drawActor(); say('잘 잤다!'); await wait(800, id); W_.flap = false; drawActor(); await walk(205, 628, id);
   },
   async idle(id) { act.pose = null; drawActor(); await wait(2000 + Math.random() * 2000, id); },
@@ -1197,7 +1310,7 @@ function draw() {
   svg += `<g id="zzz" style="opacity:0;transition:opacity .6s" font-family="Nanum Pen Script" fill="#fff"><text class="zz" x="${zx}" y="${zy}" font-size="22">z</text><text class="zz" style="animation-delay:-.7s" x="${zx + 12}" y="${zy - 16}" font-size="28">z</text><text class="zz" style="animation-delay:-1.4s" x="${zx + 26}" y="${zy - 36}" font-size="34">Z</text></g>`;
   svg += `<g id="bubble"></g>`;
   if (stage === 0) svg += Array.from({ length: 7 }, (_, i) => `<g class="coin" style="animation-delay:-${(i * .33).toFixed(2)}s"><circle cx="${130 + i * 34}" cy="${300 + (i * 29) % 40}" r="6" fill="#f2c94c" stroke="#a07a10" stroke-width="2"/></g>`).join('');
-  actorBehind = null; el.innerHTML = svg; drawActor();
+  actorBehind = null; el.innerHTML = svg; drawActor(); Sound.scene(time, stage);
   document.documentElement.style.setProperty('--camp-ground', fg);
   document.documentElement.style.setProperty('--camp-sky', g(sTop));
 }
@@ -1356,7 +1469,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.2.3';
+const APP_VERSION = '3.3.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1388,7 +1501,7 @@ async function refresh() {
     if (Date.now() - Number(localStorage.lastScan || 0) > 15 * 60 * 1000) {
       localStorage.lastScan = Date.now();
       const r = await api({ action: 'scan' });
-      if (r.pending) { data.pending = r.pending; persist(); }
+      if (r.pending) { if (r.pending.length > (data.pending || []).length) Sound.play('ding'); data.pending = r.pending; persist(); }
     }
   } catch (e) { toast('불러오기 실패: ' + e.message); }
   finally { refreshing = false; }
@@ -1404,6 +1517,7 @@ function toast(msg, actLabel, act) {
 }
 
 function show(view) {
+  if (document.body.dataset.view !== view) Sound.play('tab');
   document.body.dataset.view = view;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   if (view === 'set') renderSettings();
@@ -1442,6 +1556,7 @@ function greet() {
 // Reaction to a batch of new entries. `before` is buddyState() from before they were added.
 function reactToSave(items, before) {
   const after = buddyState();
+  Sound.play(after.budget && before.r < 1 && after.r >= 1 ? 'thud' : items.some(i => i.type === 'income') ? 'coins' : 'coin');
   const exp = items.filter(i => i.type === 'expense'), total = exp.reduce((a, i) => a + i.amount, 0);
   const crossedCat = [...new Set(exp.map(i => i.category))].find(c => {
     const b = Number(data.config['cat:' + c]) || 0;
@@ -1474,12 +1589,12 @@ function startListening() {
   };
   rec.onerror = e => { if (e.error === 'not-allowed') toast('마이크 권한을 허용해줘'); };
   rec.onend = () => {
-    rec = null; $('mic').classList.remove('on'); $('micLbl').textContent = '눌러서 말하기';
+    rec = null; $('mic').classList.remove('on'); $('micLbl').textContent = '눌러서 말하기'; Sound.play('micOff');
     if (final.trim()) heard(final);
     else { $('says').textContent = ''; setMood('worried', '잘 못 들었어… 다시 말해줄래?', 'shock'); }
   };
   rec.start();
-  $('mic').classList.add('on'); $('micLbl').textContent = '듣는 중… (누르면 끝)'; $('says').textContent = '';
+  $('mic').classList.add('on'); Sound.play('micOn'); $('micLbl').textContent = '듣는 중… (누르면 끝)'; $('says').textContent = '';
   setMood('normal', '듣고 있어…', '', 8000, 'listen');
 }
 function heard(text) {
@@ -1960,6 +2075,9 @@ if (setup.get('url') && setup.get('token')) {
   toast('설정 완료 · 연결하는 중…');
 }
 $('url').value = localStorage.url || ''; $('token').value = localStorage.token || '';
+$('sfxOn').checked = Sound.get('sfx'); $('ambOn').checked = Sound.get('amb');
+$('sfxOn').onchange = e => { Sound.set('sfx', e.target.checked); Sound.play('coin'); };
+$('ambOn').onchange = e => Sound.set('amb', e.target.checked);
 Camp.mount($('camp'));
 resetForm(); render();
 show(localStorage.url ? 'add' : 'set');
