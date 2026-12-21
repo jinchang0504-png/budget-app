@@ -995,13 +995,14 @@ function renderWorld() {
 }
 
 // ---------- 복슬이 actor ----------
-const act = { x: 205, y: 628, dir: 1, pose: null, look: null, item: '', hidden: false, sit: false, lift: 0 };
+const act = { x: 205, y: 628, dir: 1, face: 1, pose: null, look: null, item: '', hidden: false, sit: false, lift: 0 };
 const actScale = () => ds(act.y) * U / ACT_K;
 let sayText = '', sayTimer;
 function placeActor() {
   const a = part('actor'); if (!a) return;
   const k = actScale(), y = act.y - act.lift;
-  a.setAttribute('transform', `translate(${act.x} ${y}) scale(${k * act.dir} ${k}) translate(-100 -205)`);
+  const fx = Math.abs(act.face) < .12 ? .12 * Math.sign(act.dir) : act.face;   // never paper-thin
+  a.setAttribute('transform', `translate(${act.x} ${y}) scale(${k * fx} ${k}) translate(-100 -205)`);
   a.style.opacity = act.hidden ? 0 : 1;
   const behind = !inFront(act.y) && !act.sit, front = part('front');
   if (front && behind !== actorBehind) { actorBehind = behind; behind ? front.before(a) : front.after(a); }
@@ -1038,15 +1039,30 @@ async function walk(x, y, id) {
     pts.push([act.x, lane(act.y)], [gap, lane(act.y)], [gap, lane(y)], [x, lane(y)]);
   }
   pts.push([x, y]);
-  for (const [px, py] of pts) await step(px, py, id);
+  if (pts.every(([px, py]) => Math.hypot(px - act.x, py - act.y) < 2)) return;
+  act.sit = false; act.lift = 0;
+  const keep = act.pose; if (keep !== 'carry') act.pose = 'down'; drawActor();
+  part('actor').classList.add('walking');
+  try { for (const [px, py] of pts) await step(px, py, id); }
+  finally { part('actor')?.classList.remove('walking'); }
+  act.pose = keep; drawActor();
 }
 async function step(x, y, id) {
-  act.sit = false; act.lift = 0; const x0 = act.x, y0 = act.y, d = Math.hypot(x - x0, (y - y0) * 2);
-  if (d < 2) return; act.dir = x < x0 ? -1 : 1;
-  const keep = act.pose; if (!['carry'].includes(keep)) act.pose = 'down'; drawActor();
-  part('actor').classList.add('walking');
+  const x0 = act.x, y0 = act.y, d = Math.hypot(x - x0, (y - y0) * 2);
+  if (d < 2) return;
+  if (Math.abs(x - x0) > 2) turnTo(x < x0 ? -1 : 1);   // going straight up/down the gap keeps the facing
   await tween(d * 9, id, p => { act.x = x0 + (x - x0) * p; act.y = y0 + (y - y0) * p; placeActor(); });
-  part('actor').classList.remove('walking'); act.pose = keep; drawActor();
+}
+let turning = null;
+function turnTo(dir) {
+  if (act.dir === dir && act.face === dir) return;
+  act.dir = dir;
+  if (turning) return;
+  const tick = () => {
+    const d = act.dir - act.face; act.face = Math.abs(d) <= .16 ? act.dir : act.face + Math.sign(d) * .16;
+    placeActor(); turning = act.face === act.dir ? null : requestAnimationFrame(tick);
+  };
+  turning = requestAnimationFrame(tick);
 }
 function sitOnSeat() { act.sit = true; const k = actScale(), D = m(.28, SEAT.y); act.lift = D - (SEAT.y - act.y) - (205 - geo(stage).bot) * k; drawActor(); }
 function flyLog(from, to, id) {
@@ -1073,7 +1089,7 @@ const A = {
   async wave(id) { act.pose = 'wave'; say(['어서 와!', '왔어? 반가워!', '오늘도 기록하러 왔구나!'][Math.random() * 3 | 0]); await wait(2400, id); act.pose = null; drawActor(); },
   async chop(id) {
     if (stage === 4) { say('도끼도 팔았어…'); await wait(2400, id); return; }
-    await walk(BLOCK.x + 42, BLOCK.y + 12, id); act.dir = -1; W_.blockLog = 1; say('장작 패자!', 1600);
+    await walk(BLOCK.x + 42, BLOCK.y + 12, id); turnTo(-1); W_.blockLog = 1; say('장작 패자!', 1600);
     for (let i = 0; i < 3; i++) {
       act.pose = 'chopUp'; act.item = ITEM.axe('chopUp'); drawActor(); await wait(380, id);
       act.pose = 'chopDown'; act.item = ITEM.axe('chopDown'); drawActor(); burst(BLOCK.x, BLOCK.y - m(.4, BLOCK.y), '#d8b080'); pop('탁!', BLOCK.x, BLOCK.y - 40); await wait(320, id);
@@ -1085,19 +1101,19 @@ const A = {
     if (!W_.pile) { if (stage === 4) { say('장작이 없어… 불 꺼지겠다', 2600); await wait(3000, id); return; } await A.chop(id); }
     await walk(PILE.x + 30, PILE.y + 14, id); act.pose = 'pick'; drawActor(); await wait(500, id);
     W_.pile--; act.pose = 'carry'; act.item = ITEM.log('carry'); drawActor(); await wait(300, id);
-    await walk(FIRE.x + 66, FIRE.y + 14, id); act.dir = -1;
+    await walk(FIRE.x + 66, FIRE.y + 14, id); turnTo(-1);
     act.pose = 'throw'; act.item = ''; drawActor(); await flyLog(toWorld(mid('carry')), [FIRE.x, FIRE.y - 14], id);
     W_.fuel = Math.min(4, W_.fuel + 1); burst(FIRE.x, FIRE.y - 30, '#ffd27a', 12); drawActor(); say('화르륵!'); await wait(1600, id); act.pose = null; drawActor();
   },
   async roast(id) {
     const f = FOOD[stage];
-    await walk(CRATE.x - 52, CRATE.y + 2, id); act.dir = 1; act.pose = 'pick'; W_.crateOpen = true; drawActor(); await wait(700, id);
+    await walk(CRATE.x - 52, CRATE.y + 2, id); turnTo(1); act.pose = 'pick'; W_.crateOpen = true; drawActor(); await wait(700, id);
     if (!f || !W_.food) { act.pose = 'limp'; say('상자가 텅 비었어…', 2600); await wait(2600, id); W_.crateOpen = false; act.pose = null; drawActor(); return; }
     W_.food--; act.pose = 'carry'; act.item = ITEM.food('carry', f.raw); drawActor(); await wait(400, id); W_.crateOpen = false; drawActor();
     await walk(STICK.x - 20, STICK.y + 6, id); act.pose = 'pick'; drawActor(); await wait(400, id); W_.stickTaken = true; say(`${f.name} 꽂고…`, 1400);
     // sit where the stick tip reaches over the fire
     const k0 = ds(SEAT.y + 4) * U / ACT_K, tipLocal = fist(0, 'hold')[0] - 100 + 8;
-    await walk(FIRE.x - (tipLocal - 100) * k0, SEAT.y + 4, id); act.dir = 1; act.pose = 'hold'; act.item = ITEM.stick(f.raw); sitOnSeat();
+    await walk(FIRE.x - (tipLocal - 100) * k0, SEAT.y + 4, id); turnTo(1); act.pose = 'hold'; act.item = ITEM.stick(f.raw); sitOnSeat();
     say(`${f.name} 굽는 중…`, 0);
     await tween(5200, id, p => { part('item').innerHTML = ITEM.stick(lerpC(f.raw, f.done, p)); if (Math.abs(p - .5) < .01) pop('뒤집뒤집', FIRE.x, FIRE.y - 90); });
     act.item = ITEM.stick(f.done) + `<path class="smoke" d="M${fist(0, 'hold')[0] - 92} ${fist(0, 'hold')[1] + 2} q-4 -8 2 -14" stroke="#eee" stroke-width="2" fill="none"/>`; say('다 익었다!', 1400); await wait(1400, id);
@@ -1106,7 +1122,7 @@ const A = {
     act.item = ''; W_.stickTaken = false; act.pose = 'up'; say(`${f.line}`); await wait(2200, id); act.pose = null; drawActor();
   },
   async warm(id) {
-    const k0 = ds(SEAT.y + 4) * U / ACT_K; await walk(SEAT.x - 20, SEAT.y + 4, id); act.dir = 1; act.pose = 'fwd'; sitOnSeat(); say(W_.fuel ? '따뜻하다~' : '불이 꺼졌어…', 3000); await wait(4200, id); act.pose = null; act.sit = false; act.lift = 0; drawActor();
+    const k0 = ds(SEAT.y + 4) * U / ACT_K; await walk(SEAT.x - 20, SEAT.y + 4, id); turnTo(1); act.pose = 'fwd'; sitOnSeat(); say(W_.fuel ? '따뜻하다~' : '불이 꺼졌어…', 3000); await wait(4200, id); act.pose = null; act.sit = false; act.lift = 0; drawActor();
   },
   async stretch(id) { act.pose = 'up'; say('으아~ 좋은 아침!'); await tween(1200, id, p => { act.lift = Math.sin(p * Math.PI) * 10; placeActor(); }); await wait(800, id); act.pose = null; drawActor(); },
   async stars(id) { await walk(232, FRONT_LANE, id); act.pose = 'down'; act.look = 'up'; say('별 진짜 많다…', 3200); await wait(4200, id); act.look = null; drawActor(); },
@@ -1340,7 +1356,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.2.2';
+const APP_VERSION = '3.2.3';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
