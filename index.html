@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <title>가계부</title>
 <style>
 /* Day = parchment, night = campfire. Follows the device's light/dark mode. */
@@ -63,35 +63,43 @@ main { max-width: 480px; margin: 0 auto; }
 .small { font-size: 14px; opacity: .7; }
 .gear { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: 12px; width: 44px; height: 44px; font-size: 24px; opacity: .8; z-index: 6; }
 
-/* 불씨 */
-.buddy { display: flex; flex-direction: column; align-items: center; cursor: pointer; user-select: none; -webkit-user-select: none; }
-.bubble { min-height: 32px; max-width: 300px; padding: 4px 14px; font-size: 18px; --b: var(--chip); --r: 14px 10px 14px 6px; }
-.buddy svg { width: 118px; height: 150px; overflow: visible; }
-.buddy svg .flame { transition: transform .6s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 60px 112px; }
-.buddy svg .flick { animation: flick var(--fs, 2.4s) ease-in-out infinite; transform-origin: 60px 112px; }
-@keyframes flick { 0%, 100% { transform: skewX(0) scaleY(1); } 30% { transform: skewX(-3deg) scaleY(1.04); } 70% { transform: skewX(3deg) scaleY(.97); } }
-.buddy.happy svg .flick { animation: hop .45s ease-out 2; }
-.buddy.shock svg .flick { animation: shake .08s linear 6; }
-@keyframes hop { 40% { transform: translateY(-20px) scaleY(1.06); } 80% { transform: translateY(0) scaleY(.94); } }
-@keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-.eyes { animation: blink 4s infinite; transform-origin: 60px 72px; }
-@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
-.sweat { animation: drip 1.4s ease-in infinite; }
-.sweat.d2 { animation-delay: .7s; }
-@keyframes drip { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
-.spark { animation: spark 1s ease-out infinite; opacity: 0; }
-@keyframes spark { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(var(--dx), -34px); opacity: 0; } }
-.smoke { animation: smoke 2.4s ease-out infinite; opacity: 0; }
-@keyframes smoke { 0% { transform: translate(0, 0) scale(.6); opacity: .7; } 100% { transform: translate(var(--dx), -40px) scale(1.6); opacity: 0; } }
-.wave { animation: wave .5s ease-in-out infinite alternate; transform-origin: 90px 78px; }
-@keyframes wave { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
-.sway { animation: sway 3s ease-in-out infinite; transform-origin: 60px 80px; }
-@keyframes sway { 50% { transform: rotate(3deg); } }
-@media (prefers-color-scheme: dark) { .buddy svg { filter: drop-shadow(0 0 14px #f0a83a88); } }
+/* 복슬이 camp: the 입력 tab sits on the camp's ground colour with the dark palette */
+.camp { position: relative; margin: calc(-12px - env(safe-area-inset-top)) -16px 6px; }
+.camp svg { display: block; width: 100%; height: auto; aspect-ratio: 390 / 560; user-select: none; -webkit-user-select: none; }
+@media (min-width: 520px) { .camp { margin-top: 0; border-radius: 0 0 26px 26px; overflow: hidden; } }
+body[data-view=add] {
+  --paper: #15110d; --ink: #eee4cc; --line: #8a7552; --chip: #241c14cc;
+  --sel: #c9a24a; --on-sel: #15110d; --btn: #241c14; --on-btn: #f0c35a; --btn-line: #c9a24a; --glow: 0 0 18px #f0a83a44;
+  background-color: var(--camp-ground, #1d1811); background-image: none;
+}
+#camp [data-act] { cursor: pointer; }
+#camp .drift { animation: c-drift linear infinite; } @keyframes c-drift { from { transform: translateX(-160px); } to { transform: translateX(460px); } }
+#camp .rain { animation: c-rain .6s linear infinite; } @keyframes c-rain { to { transform: translate(-8px, 40px); } }
+#camp .smoke circle, #camp path.smoke { animation: c-smoke 3s ease-out infinite; transform-box: fill-box; }
+#camp .smoke circle:nth-child(2) { animation-delay: -1s; } #camp .smoke circle:nth-child(3) { animation-delay: -2s; }
+@keyframes c-smoke { to { transform: translateY(-20px) scale(1.5); opacity: 0; } }
+#camp .flick { animation: c-flick .38s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; } @keyframes c-flick { to { transform: scale(1.1, .86); } }
+#camp .tw { animation: c-tw 3s ease-in-out infinite; } @keyframes c-tw { 50% { opacity: .2; } }
+#camp .birds { animation: c-birds 40s linear infinite; } @keyframes c-birds { to { transform: translateX(420px); } }
+#camp .ff { animation: c-ff 4s ease-in-out infinite; } @keyframes c-ff { 25% { transform: translate(10px, -8px); } 50% { transform: translate(-4px, -16px); } 75% { transform: translate(-10px, -4px); } }
+#camp .ffg { animation: c-ffg 1.6s ease-in-out infinite; } @keyframes c-ffg { 50% { opacity: .25; } }
+#camp .spark { animation: c-spark 1.4s ease-out infinite; } @keyframes c-spark { from { transform: translateY(0); opacity: 1; } to { transform: translate(6px, -60px); opacity: 0; } }
+#camp .idle { animation: c-idle 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; } @keyframes c-idle { 50% { transform: scale(1.025, .975); } }
+#camp .hop { animation: c-hop .5s ease-out; } @keyframes c-hop { 40% { transform: translateY(-34px) scale(.96, 1.05); } 80% { transform: translateY(0) scale(1.06, .94); } }
+#camp .excite { animation: c-excite .9s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; } @keyframes c-excite { 50% { transform: translateY(-8px); } }
+#camp .shiver { animation: c-shiver .22s linear infinite; } @keyframes c-shiver { 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
+#camp .marks { animation: c-marks .6s ease-in-out infinite alternate; } @keyframes c-marks { to { opacity: .3; } }
+#camp .fly { animation: c-fly 1.5s linear infinite; } @keyframes c-fly { 25% { transform: translate(7px, -6px); } 50% { transform: translate(0, -10px); } 75% { transform: translate(-7px, -4px); } }
+#camp .drop { animation: c-drop 1.6s ease-in infinite; } @keyframes c-drop { to { transform: translateY(14px); opacity: 0; } }
+#camp .coin { animation: c-coin 2.4s linear infinite; } @keyframes c-coin { from { transform: translateY(-30px); } to { transform: translateY(200px); opacity: 0; } }
+#camp .chip { animation: c-chip .7s ease-out forwards; } @keyframes c-chip { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+#camp .pop { animation: c-pop .9s ease-out forwards; } @keyframes c-pop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-40px); opacity: 0; } }
+#camp .zz { animation: c-zz 2.1s ease-out infinite; } @keyframes c-zz { from { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } to { opacity: 0; transform: translate(10px, -24px); } }
+#camp #actor.walking #bud { animation: c-walk .32s ease-in-out infinite; } @keyframes c-walk { 50% { transform: translateY(-6px) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { #camp *, .mic { animation: none !important; transition: none !important; } }
 .meter { font-size: 15px; opacity: .85; margin: -2px 0 6px; }
 .bar { width: 180px; height: 8px; margin: 4px auto 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--bar, #f0b14a); transition: width .5s; }
-@media (prefers-reduced-motion: reduce) { .buddy *, .mic { animation: none !important; transition: none !important; } }
 
 /* Voice */
 .mic { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 120px; height: 120px; margin: 6px auto 6px;
@@ -242,11 +250,8 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
 <main>
   <section id="add" class="view">
-    <div class="buddy" id="buddy">
-      <div class="bubble rough" id="bubble"></div>
-      <svg viewBox="0 -32 120 152" id="buddySvg" aria-hidden="true"></svg>
-      <div class="meter" id="meter"></div>
-    </div>
+    <div class="camp"><svg id="camp" viewBox="0 100 390 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="복슬이의 캠프"></svg></div>
+    <div class="meter" id="meter"></div>
 
     <div class="rough pend" id="pend" hidden>
       <h2 id="pendTitle"></h2>
@@ -649,53 +654,510 @@ function salaryAvg(rows, today) {
   return r.length ? { avg: round2(r.reduce((a, x) => a + x.amount, 0) / r.length), n: r.length } : null;
 }
 
-// ---------- 불씨: the fire grows with this month's spending / budget ----------
+// ---------- 복슬이's lines and the budget stage ----------
 const LINES = {
-  nobudget: ['⚙에서 한 달 예산을 정해줘!', '예산을 알려주면 그만큼 타볼게!'],
-  calm:   ['아직 한 푼도 안 탔어. 평화롭다~', '오늘도 조용히 타는 중', '장작이 넉넉해~'],
-  low:    ['따뜻하다~ 딱 좋아', '이 정도면 아늑해', '타닥타닥, 좋은 소리'],
-  mid:    ['적당히 타는 중', '반쯤 탔네, 괜찮아', '페이스 좋아!'],
-  hot:    ['슬슬 뜨거워지는데…', '어… 좀 덥다', '장작 아껴 쓰자~'],
-  vhot:   ['예산 거의 다 탔어! 땀난다…', '너무 뜨거워…!', '이번 달 남은 날 버틸 수 있을까…'],
-  over:   ['예산 초과!! 불났다!!', '살려줘!! 불길이 안 잡혀!', '소화기 어디 있어?!'],
   bored:  ['오늘은 아직 조용하네… 뭐 샀어?', '심심해~ 기록 하나만!', '오늘 지갑 안 열었어?'],
-  fading: ['나 잊었어…? 불 꺼질 것 같아', '장작… 장작 좀…', '며칠째 아무도 안 와…'],
-  out:    ['……(꺼지기 직전)', '…추워…', '…나 여기 있어…'],
-  night:  ['졸려… 그래도 기록은 해야지', '하암… 오늘 하루 어땠어?'],
+  fading: ['나 잊었어…? 불 꺼질 것 같아', '며칠째 아무도 안 와…', '장작… 장작 좀…'],
 };
 const CAT_LINES = { '식비': '맛있었어?', '교통': '어디 다녀왔어?', '쇼핑': '뭐 샀어? 보여줘!', '주거': '집세는 어쩔 수 없지…',
-  '공과금': '전기 아껴 쓰자~', '건강': '아프지 마…', '여가': '재밌었어?', '급여': '월급이다!!', '기타': '기록 완료!' };
-function stage(r, idle, hasBudget = true) {
-  if (idle >= 7) return { key: 'out', face: 'sleepy', pose: 'droop', fade: 2 };
-  if (idle >= 3) return { key: 'fading', face: 'worried', pose: 'droop', fade: 1 };
-  if (!hasBudget) return { key: 'nobudget', face: 'calm', pose: 'down' };
-  if (r <= 0) return { key: 'calm', face: 'calm', pose: 'down' };
-  if (r < 0.3) return { key: 'low', face: 'normal', pose: 'down' };
-  if (r < 0.6) return { key: 'mid', face: 'normal', pose: 'down' };
-  if (r < 0.85) return { key: 'hot', face: 'worried', pose: 'wipe', sweat: 1 };
-  if (r < 1) return { key: 'vhot', face: 'worried', pose: 'wipe', sweat: 2 };
-  return { key: 'over', face: 'panic', pose: 'cheer', sweat: 2, sparks: true };
+  '공과금': '전기 아껴 쓰자~', '건강': '아프지 마…', '여가': '재밌었어?', '급여': '월급이다!!', '헌금': '감사한 마음~', '기타': '기록 완료!' };
+const STAGE_BAR = ['#f2c94c', '#8cc66a', '#e0b070', '#f2a65a', '#e05555'];
+// Rich vs. broke, judged against how far into the month we are (spending half the budget by the 10th is 빠듯).
+// 0 갑부, 1 여유, 2 보통, 3 빠듯, 4 파산 (over budget). No budget set → 보통.
+function campStage(spent, budget, today) {
+  if (!budget) return 2;
+  const r = spent / budget, [y, mo, d] = today.split('-').map(Number);
+  const pace = r / Math.max(d / new Date(y, mo, 0).getDate(), .15);
+  if (r >= 1) return 4;
+  if (r >= .85 || pace >= 1.3) return 3;
+  if (pace >= 1) return 2;
+  if (pace >= .6) return 1;
+  return 0;
 }
-const flameScale = r => 0.5 + 0.7 * Math.min(r, 1) + (r > 1 ? Math.min(r - 1, 0.5) * 0.5 : 0);
-const FACE = {
-  calm:    { eyes: '<path d="M45 72 Q50 67 55 72" fill="none"/><path d="M65 72 Q70 67 75 72" fill="none"/>', mouth: '<path d="M54 84 Q60 88 66 84" fill="none"/>' },
-  normal:  { eyes: '<circle cx="50" cy="72" r="3.6"/><circle cx="70" cy="72" r="3.6"/>', mouth: '<path d="M53 83 Q60 88 67 83" fill="none"/>' },
-  happy:   { eyes: '<path d="M45 73 Q50 66 55 73" fill="none"/><path d="M65 73 Q70 66 75 73" fill="none"/>', mouth: '<path d="M52 82 Q60 93 68 82 Z" fill="var(--ink)"/>' },
-  worried: { eyes: '<circle cx="50" cy="73" r="3.4"/><circle cx="70" cy="73" r="3.4"/><path d="M44 66 L55 63"/><path d="M76 66 L65 63"/>', mouth: '<path d="M53 88 Q60 82 67 88" fill="none"/>' },
-  panic:   { eyes: '<circle cx="50" cy="71" r="6" fill="none"/><circle cx="70" cy="71" r="6" fill="none"/><circle cx="50" cy="71" r="2"/><circle cx="70" cy="71" r="2"/>', mouth: '<ellipse cx="60" cy="88" rx="6" ry="8" fill="var(--ink)"/>' },
-  sleepy:  { eyes: '<path d="M45 72 L55 72"/><path d="M65 72 L75 72"/>', mouth: '<circle cx="60" cy="85" r="3" fill="none"/>' },
-};
-const ARMS = {
-  down:   ['M30 80 Q19 88 22 99', 'M90 80 Q101 88 98 99'],
-  droop:  ['M31 86 Q25 98 29 106', 'M89 86 Q95 98 91 106'],
-  wipe:   ['M30 80 Q19 88 22 99', 'M90 78 Q99 64 84 58'],
-  cheer:  ['M32 74 Q20 58 25 42', 'M88 74 Q100 58 95 42'],
-  wave:   ['M30 80 Q19 88 22 99', 'M90 78 Q104 66 101 50'],
-  listen: ['M30 80 Q19 88 22 99', 'M90 80 Q104 70 92 62'],
-};
 const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b);
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
-const flameColor = r => r < 0.6 ? mix('#f7c95a', '#f0a03a', r / 0.6) : r < 1 ? mix('#f0a03a', '#e8562a', (r - 0.6) / 0.4) : mix('#e8562a', '#c81e1e', Math.min(1, r - 1));
+
+// ---------- 복슬이 camp (입력 tab) ----------
+// 복슬이 is the user's own drawing (dust/*.png). It lives at a campsite whose shelter, food and wood
+// follow the budget stage (0 갑부 … 4 파산), and whose sky follows the time of day.
+// It acts on its own (chops wood, feeds the fire, grills food, sleeps); taps send it to do things.
+const STAGE_NAMES = ['갑부', '여유', '보통', '빠듯', '파산'];
+const Camp = (() => {
+let el = null;
+const part = id => el && el.querySelector('#' + id);
+const INK = '#1e1e1e';
+const ln = (d, w = 3.2, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/>`;
+
+// fluffy outline: many small bumps, slightly wider than tall (like the reference)
+function puff(cx, cy, r, n = 24, bump = .1, seed = 1) { // eslint-disable-line no-unused-vars
+  let d = '';
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI * 2, j = 1 + .035 * Math.sin(i * 5.7 + seed);
+    const x = cx + Math.cos(a) * r * 1.04 * j, y = cy + Math.sin(a) * r * .97 * j;
+    if (!i) { d = `M${x.toFixed(1)} ${y.toFixed(1)}`; continue; }
+    const am = (i - .5) / n * Math.PI * 2, rr = r * (1 + bump);
+    d += ` Q${(cx + Math.cos(am) * rr * 1.04).toFixed(1)} ${(cy + Math.sin(am) * rr * .97).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+
+// 복슬이, redrawn after the reference: crayon-grey fluff ball, small dot eyes, short angry brows,
+// big black oval mouth with two white front teeth, stick arms with round fists, short stick legs.
+// Box 200 x 220, feet at y=205.
+const MOOD = [
+  { r: 58, fur: '#b4b4b4', anim: 'excite' },  // 갑부: the reference pose, fists up
+  { r: 57, fur: '#b8b8b8', anim: 'idle' },    // 여유
+  { r: 55, fur: '#bcbcbc', anim: 'idle' },    // 보통
+  { r: 51, fur: '#c2c2c2', anim: 'shiver' },  // 빠듯
+  { r: 45, fur: '#cbcbcb', anim: 'idle' },    // 파산
+];
+// seeded random so the dust ball keeps the same lumps every render
+const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// Dust-bunny outline: an uneven blob of round scallops (cauliflower / cloud edge), never a clean circle.
+function dust(cx, cy, r, seed = 3, n = 17) {
+  const R = rnd(seed * 7919 + 11), pts = [];
+  const steps = Array.from({ length: n }, () => .75 + R() * .5), tot = steps.reduce((x, y) => x + y);
+  let a = R() * .3;
+  for (let i = 0; i < n; i++) {
+    const wob = 1 + .06 * Math.sin(a * 2 + seed) + .04 * Math.sin(a * 3 + seed * 2) + (R() - .5) * .06;
+    pts.push([cx + Math.cos(a) * r * 1.04 * wob, cy + Math.sin(a) * r * .97 * wob]);
+    a += steps[i] / tot * Math.PI * 2;
+  }
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i <= n; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i % n], seg = Math.hypot(x1 - x0, y1 - y0), rr = seg * (.5 + R() * .07);
+    d += ` A${rr.toFixed(1)} ${rr.toFixed(1)} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+// faint inner curls along the rim (the lighter scallop shading in the reference)
+function innerCurls(cx, cy, r, seed) {
+  const R = rnd(seed * 31 + 5); let o = '';
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2 + R() * .3, rr = r * (.8 + R() * .08), x = cx + Math.cos(a) * rr * 1.05, y = cy + Math.sin(a) * rr * .95;
+    o += `<path d="M${(x - Math.sin(a) * 6).toFixed(1)} ${(y + Math.cos(a) * 6).toFixed(1)} q${(Math.cos(a) * 5).toFixed(1)} ${(Math.sin(a) * 5).toFixed(1)} ${(Math.sin(a) * 12).toFixed(1)} ${(-Math.cos(a) * 12).toFixed(1)}" fill="none" stroke="#8d8d8d" stroke-width="1.6" opacity=".55"/>`;
+  }
+  return o;
+}
+// The body is the user's own drawing (cut out to PNG); arms, legs and alternate faces are drawn to match it.
+const IMG_AR = 283 / 311;
+function geo(s) {
+  const r = MOOD[s].r, cx = 100, Wb = r * 2.25, Hb = Wb * IMG_AR, legLen = Wb * .3, bot = 205 - legLen, ix = cx - Wb / 2, iy = bot - Hb + 4;
+  const P = (u, v) => [ix + u * Wb, iy + v * Hb];
+  const cy = iy + Hb / 2;
+  return { r, cx, Wb, Hb, ix, iy, P, legLen, bot, cy, fy: iy + Hb * .55, sL: P(.1, .66), sR: P(.92, .4) };
+}
+function arms(s, pose) {
+  const { r, cx, cy, fy, sL, sR } = geo(s);
+  return {
+    up:      [[sL[0] - 34, sL[1] - 50], [sR[0] + 6, sR[1] - 62]],
+    wave:    [[sL[0] - 14, sL[1] + 30], [sR[0] + 22, sR[1] - 26]],
+    down:    [[sL[0] - 8, sL[1] + 30], [sR[0] + 8, sR[1] + 40]],
+    out:     [[sL[0] - 26, sL[1] + 2], [sR[0] + 26, sR[1] + 12]],
+    limp:    [[sL[0] - 2, sL[1] + 26], [sR[0] + 2, sR[1] + 36]],
+    fwd:     [[sL[0] - 30, sL[1] - 14], [sL[0] - 20, sL[1] + 4]],
+    carry:   [[cx - 30, cy + 24], [cx + 30, cy + 24]],
+    hold:    [[sL[0] - 26, sL[1] - 16], [sL[0] - 8, sL[1] + 2]],
+    eat:     [[cx - 12, fy + 22], [sR[0] + 6, sR[1] + 40]],
+    pick:    [[cx - 26, 192], [cx + 26, 192]],
+    chopUp:  [[cx + 2, cy - r - 30], [cx + 18, cy - r - 36]],
+    chopDown:[[sR[0] + 14, sR[1] + 34], [sR[0] + 30, sR[1] + 38]],
+    throw:   [[sL[0] - 34, sL[1] - 42], [sL[0] - 16, sL[1] - 54]],
+  }[pose];
+}
+const fistSVG = (x, y) => `<circle cx="${x}" cy="${y}" r="8.5" fill="${INK}"/><circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="#555" stroke-width="1.4"/>`;
+function buddy(s, pose, look) {
+  pose = pose || ['up', 'wave', 'down', 'out', 'limp'][s];
+  const { anim } = MOOD[s], { r, cx, Wb, Hb, ix, iy, P, legLen, bot, cy, fy, sL, sR } = geo(s);
+  const A = arms(s, pose), ey = look === 'up' ? -4 : 0, chew = pose === 'eat';
+  const original = s === 0 && !chew && look !== 'up';      // 갑부 uses the drawing's own face
+  let o = `<ellipse cx="${cx + 4}" cy="207" rx="${Wb * .55}" ry="6.5" fill="#00000026"/>`;
+  // thick black crayon legs, blob feet (like the drawing)
+  o += `<g filter="url(#cray)">${ln(`M${cx - Wb * .2} ${bot - 6} L${cx - Wb * .21} 202`, 5.2)}${ln(`M${cx + Wb * .2} ${bot - 6} L${cx + Wb * .21} 202`, 5.2)}
+        <ellipse cx="${cx - Wb * .21}" cy="204" rx="6.5" ry="4.8" fill="${INK}"/><ellipse cx="${cx + Wb * .22}" cy="204" rx="6.5" ry="4.8" fill="${INK}"/></g>`;
+  const armsSVG = `<g filter="url(#cray)">${ln(`M${sL[0]} ${sL[1]} L${A[0][0]} ${A[0][1]}`, 5)}${ln(`M${sR[0]} ${sR[1]} L${A[1][0]} ${A[1][1]}`, 5)}</g>`;
+  const fists = `<g filter="url(#cray)">${fistSVG(...A[0])}${fistSVG(...A[1])}</g>`;
+  const inFront = ['carry', 'eat', 'pick'].includes(pose);
+  if (!inFront) o += armsSVG;
+  // the drawing itself; poorer stages look a bit faded
+  const fade = ['', '', 'filter:saturate(.95)', 'filter:brightness(1.05) contrast(.95)', 'filter:brightness(1.12) contrast(.9)'][s];
+  o += `<image href="dust/dust-body-${original ? 'face' : 'noface'}.png" x="${ix}" y="${iy}" width="${Wb}" height="${Hb}" style="${fade}"/>`;
+  if (s === 4) o += `<g filter="url(#fuzz)"><path d="${dust(...P(.3, .75), 8, 9, 9)}" fill="#e6e6e6"/><path d="${dust(...P(.72, .3), 6, 4, 8)}" fill="#e6e6e6"/></g>`;
+  o += (inFront ? armsSVG : '') + fists;
+  if (pose === 'up') o += `<g class="marks" filter="url(#cray)">${ln(`M${A[0][0] - 20} ${A[0][1] - 6} l-12 -6 M${A[0][0] - 12} ${A[0][1] - 18} l-6 -10 M${A[0][0] - 24} ${A[0][1] + 10} l-10 0`, 3.2)}${ln(`M${A[1][0] - 2} ${A[1][1] - 20} l-2 -11 M${A[1][0] + 10} ${A[1][1] - 18} l5 -9`, 3.2)}</g>`;
+  if (!original) {
+    // faces placed where the drawing has them: eyes (.38,.57)/(.66,.52), mouth centre (.56,.72)
+    const [lx, ly] = P(.38, .57), [rx, ry] = P(.66, .52), [mx, my] = P(.56, .72), er = Wb * .036;
+    const eyes = (dy = 0, k = 1) => `<circle cx="${lx}" cy="${ly + dy + ey}" r="${er * k}" fill="${INK}"/><circle cx="${rx}" cy="${ry + dy + ey}" r="${er * k}" fill="${INK}"/>`;
+    const mouth = (w, h, tilt = -6) => `<g transform="rotate(${tilt} ${mx} ${my})"><ellipse cx="${mx}" cy="${my}" rx="${w}" ry="${h}" fill="#2a2a2a" stroke="${INK}" stroke-width="2.4"/>
+        <path d="M${mx - 5} ${my - h + 1} h8 v${Math.min(9, h + 2)} h-8 Z" fill="#fff" stroke="${INK}" stroke-width="1.2"/></g>`;
+    const brow = (x1, y1, x2, y2) => ln(`M${x1} ${y1} L${x2} ${y2}`, 4.6);
+    o += `<g filter="url(#cray)">` + [
+      `${brow(lx - 10, ly - 14, lx + 6, ly - 10)}${brow(rx + 12, ry - 22, rx - 4, ry - 13)}${eyes()}${mouth(9, 7)}`,
+      `${ln(`M${lx - 7} ${ly} q7 -8 14 0 M${rx - 7} ${ry} q7 -8 14 0`, 4)}${mouth(Wb * .1, Wb * .06, -3)}<ellipse cx="${lx - 14}" cy="${ly + 10}" rx="6" ry="3.5" fill="#f2a0a0" opacity=".8"/><ellipse cx="${rx + 14}" cy="${ry + 10}" rx="6" ry="3.5" fill="#f2a0a0" opacity=".8"/>`,
+      `${eyes()}${chew ? mouth(9, 6) : mouth(Wb * .08, Wb * .04, -4)}`,
+      `${brow(lx - 10, ly - 8, lx + 6, ly - 13)}${brow(rx + 10, ry - 12, rx - 6, ry - 16)}${eyes(0, .9)}${chew ? mouth(8, 6) : mouth(Wb * .08, Wb * .045, 4)}<path d="${`M${P(.95, .2)[0]} ${P(.95, .2)[1]} q6 9 0 13 q-6 -4 0 -13Z`}" fill="#8cc6ee"/>`,
+      `${brow(lx - 9, ly - 6, lx + 5, ly - 11)}${brow(rx + 9, ry - 9, rx - 5, ry - 14)}${eyes(2, .8)}${mouth(Wb * .06, Wb * .045, 8)}
+       <g class="drop"><path d="M${lx - 2} ${ly + 8} q-3 7 0 10 q3 -3 0 -10Z" fill="#8cc6ee"/></g>
+       <g transform="rotate(-24 ${P(.65, .12)[0]} ${P(.65, .12)[1]})"><rect x="${P(.55, .1)[0]}" y="${P(.55, .1)[1]}" width="24" height="9" rx="4" fill="#f3d9b0" stroke="${INK}" stroke-width="1.8"/></g>`,
+    ][s] + `</g>`;
+  }
+  if (s === 0) o += `<g filter="url(#cray)" transform="translate(${P(.5, 0)[0] - cx} ${P(.5, 0)[1] - (cy - r)})"><path d="M${cx - 17} ${cy - r} L${cx - 19} ${cy - r - 20} L${cx - 8} ${cy - r - 9} L${cx} ${cy - r - 24} L${cx + 8} ${cy - r - 9} L${cx + 19} ${cy - r - 20} L${cx + 17} ${cy - r} Z" fill="#f2c94c" stroke="#a07a10" stroke-width="2"/></g>`;
+  if (s === 1 && pose === 'wave') o += `<path filter="url(#cray)" d="M178 140 c-6 -8 4 -14 8 -6 c4 -8 14 -2 8 6 l-8 8 Z" fill="none" stroke="#e05555" stroke-width="2.8"/>`;
+  if (s === 4) o += [[38, 60], [166, 80]].map(([x, y], i) => `<g class="fly" style="animation-delay:-${i * .6}s"><circle cx="${x}" cy="${y}" r="2.4" fill="${INK}"/><ellipse cx="${x - 2}" cy="${y - 3}" rx="3" ry="1.5" fill="#ccc"/></g>`).join('');
+  return `<g class="${['walk', 'pick', 'carry', 'chopUp', 'chopDown', 'throw', 'hold', 'eat'].includes(pose) ? '' : anim}">${o}</g>`;
+}
+
+// ---------- Alto-style layered landscape ----------
+const W = 390, Hh = 844;
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+const TOD = {
+  morning: { sky: ['#8fb3d9', '#f2c4b4', '#fde4c8'], fg: '#3a3650', orb: ['#fff4dc', 300, 200, 26], glass: 'light' },
+  day:     { sky: ['#4f9fd8', '#9fd0ef', '#e7f4f6'], fg: '#2d4238', orb: ['#fffdf0', 300, 140, 24], glass: 'light' },
+  evening: { sky: ['#34336e', '#cf5f7a', '#ffb26e'], fg: '#261b30', orb: ['#ffd59a', 90, 230, 34], glass: 'dark' },
+  night:   { sky: ['#060a1c', '#121d45', '#2a3a6a'], fg: '#04060d', orb: ['#f1eedf', 300, 120, 20], glass: 'dark' },
+};
+const TNAME = { morning: '아침', day: '낮', evening: '저녁', night: '밤' };
+const autoTime = () => { const h = new Date().getHours(); return h < 5 ? 'night' : h < 9 ? 'morning' : h < 17 ? 'day' : h < 20 ? 'evening' : 'night'; };
+const ridge = (base, amp, f, ph) => x => base + amp * (Math.sin(x * f + ph) * .6 + Math.sin(x * f * 2.3 + ph * 1.7) * .3 + Math.sin(x * f * 5.1 + ph * .3) * .1);
+function layerPath(fy, bottom = Hh) { let d = `M-10 ${bottom} L-10 ${fy(-10).toFixed(1)}`; for (let x = 0; x <= W + 10; x += 6) d += ` L${x} ${fy(x).toFixed(1)}`; return d + ` L${W + 10} ${bottom} Z`; }
+const peaks = (base, h, xs) => x => base - xs.reduce((m, [cx, w, k]) => Math.max(m, k * h * Math.max(0, 1 - Math.abs(x - cx) / w)), 0) + 6 * Math.sin(x * .09);
+const FAR = peaks(300, 140, [[40, 120, .8], [180, 150, 1], [330, 130, .85]]);
+const MID = ridge(340, 24, .018, 1.3);
+const NEAR = ridge(388, 14, .026, 4.2);
+const GROUND = x => 440 + 5 * Math.sin(x * .03);
+const pine = (x, y, h, c) => `<path d="M${x} ${y - h} L${x - h * .22} ${y - h * .45} L${x - h * .12} ${y - h * .45} L${x - h * .3} ${y} L${x + h * .3} ${y} L${x + h * .12} ${y - h * .45} L${x + h * .22} ${y - h * .45} Z" fill="${c}"/>`;
+
+// ridge set-pieces by wealth (silhouettes; windows glow at dusk/night)
+function props(s, c, lit) {
+  const gy = GROUND, win = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${lit ? '#ffd27a' : mix(c, '#ffffff', .18)}" ${lit ? 'filter="url(#glow)"' : ''}/>`;
+  const smoke = (x, y) => `<g class="smoke" fill="${mix(c, '#ffffff', .55)}" opacity=".5"><circle cx="${x}" cy="${y}" r="6"/><circle cx="${x + 6}" cy="${y - 14}" r="8"/><circle cx="${x + 2}" cy="${y - 30}" r="10"/></g>`;
+  const halo = (x, y, r) => lit ? `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#halo)"/>` : '';
+  return [
+    `<path d="M20 ${gy(20)} L20 372 L60 344 L100 372 L100 352 L112 352 L112 312 L124 294 L136 312 L136 352 L180 352 L180 ${gy(180)} Z" fill="${c}"/>
+     ${[[30, 380], [50, 380], [70, 380], [30, 406], [50, 406], [70, 406], [146, 366], [162, 366], [146, 392], [162, 392], [119, 322]].map(([x, y]) => win(x, y, 10, 14)).join('')}
+     <path d="M124 294 L124 272 M124 272 L142 278 L124 284" stroke="${c}" stroke-width="2.5" fill="${c}"/>
+     <path d="M286 ${gy(286) - 2} L288 420 Q296 408 316 408 L334 408 Q346 410 354 420 L366 422 L366 ${gy(366) - 2} Z" fill="${c}"/><circle cx="302" cy="${gy(302) - 3}" r="7" fill="${c}"/><circle cx="354" cy="${gy(354) - 3}" r="7" fill="${c}"/>${halo(80, 390, 90)}`,
+    `${Array.from({ length: 7 }, (_, i) => `<rect x="${140 + i * 11}" y="${gy(140 + i * 11) - 18}" width="4" height="18" fill="${c}"/>`).join('')}<rect x="140" y="${gy(160) - 13}" width="70" height="3" fill="${c}"/>
+     <path d="M340 ${gy(340)} L342 370" stroke="${c}" stroke-width="7"/><circle cx="340" cy="354" r="34" fill="${c}"/>`,
+    `<path d="M140 ${gy(140)} L140 416" stroke="${c}" stroke-width="3"/><rect x="132" y="408" width="18" height="11" rx="5" fill="${c}"/>${pine(345, gy(345), 90, c)}`,
+    `<path d="M330 ${gy(330)} L332 380 M331 400 L316 386 M332 390 L346 378" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`,
+    `<path d="M330 ${gy(330)} Q326 390 336 340 M331 390 Q312 374 300 356 M334 368 Q352 358 360 338" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  ][s];
+}
+
+// ================= camp world, one scale for everything =================
+// 1 m = 120 px in the front row; things further back (higher on screen) shrink.
+const U = 120, BACK_Y = 520, FRONT_Y = 628;
+const ds = y => .55 + .45 * Math.max(0, Math.min(1, (y - BACK_Y) / (FRONT_Y - BACK_Y)));
+const m = (meters, y) => meters * U * ds(y);           // meters → px at depth y
+const ACT_K = 150;                                      // 복슬이 local units per metre (it is 1 m tall)
+
+const FIRE = { x: 78, y: 612 }, SEAT = { x: 205, y: 620 }, CRATE = { x: 318, y: 626 }, STICK = { x: 268, y: 620 };
+const PILE = { x: 46, y: 536 }, BLOCK = { x: 124, y: 542 }, SHELTER = { x: 300, y: 530 };
+const FOOD = [
+  { name: '스테이크', raw: '#c0504a', done: '#6b3420', shape: 'steak', line: '스테이크 미디엄 레어!' },
+  { name: '소시지',   raw: '#e08a7a', done: '#9a4a2a', shape: 'sausage', line: '소시지 톡톡 터진다~' },
+  { name: '마시멜로', raw: '#fbf6ea', done: '#c98a44', shape: 'mallow', line: '마시멜로 노릇노릇!' },
+  { name: '감자',     raw: '#c8a46a', done: '#7a5a32', shape: 'potato', line: '감자라도… 맛있다' },
+  null,
+];
+// what each budget level owns
+const OWN = {
+  food:  [3, 3, 2, 1, 0],
+  wood:  [6, 5, 4, 2, 0],
+  fireK: [1.1, 1, .95, .8, .55],
+};
+const W_ = { fuel: 2, pile: 0, food: 0, crateOpen: false, stickTaken: false, blockLog: false, flap: false, lampOn: false, sleeping: false };
+let stage = 0, time = autoTime();
+
+// ---------- static-ish world pieces (re-rendered when state changes) ----------
+const st = (w = 2.4) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+function foodShape(f, col, k = 1) {
+  return `<g transform="scale(${k})">` + { steak: `<path d="M-14 -6 Q-10 -14 4 -12 Q16 -10 14 2 Q10 12 -4 10 Q-16 8 -14 -6Z" fill="${col}" ${st(2)}/><path d="M-6 -4 Q0 -8 6 -4" stroke="#f4e4d0" stroke-width="2" fill="none"/>`,
+    sausage: `<rect x="-14" y="-6" width="28" height="12" rx="6" fill="${col}" ${st(2)}/>`,
+    mallow: `<rect x="-8" y="-9" width="16" height="18" rx="5" fill="${col}" ${st(2)}/>`,
+    potato: `<ellipse rx="12" ry="9" fill="${col}" ${st(2)}/><circle cx="-4" cy="-2" r="1.3" fill="${INK}"/><circle cx="4" cy="3" r="1.3" fill="${INK}"/>` }[f.shape] + `</g>`;
+}
+function fireSVG(lit) {
+  const { x, y } = FIRE, s = ds(y), R = m(.42, y), k = OWN.fireK[stage] * (W_.fuel ? .45 + W_.fuel * .18 : 0);
+  let o = `<g data-act="fire">`;
+  if (k) o += `<circle cx="${x}" cy="${y - R}" r="${R * 3.2 * k}" fill="url(#halo)" opacity="${lit ? 1 : .55}"/>`;
+  o += Array.from({ length: 7 }, (_, i) => { const a = Math.PI * (1 - i / 6); return `<ellipse cx="${x + Math.cos(a) * R}" cy="${y + 2 - Math.sin(a) * R * .3}" rx="${m(.1, y)}" ry="${m(.075, y)}" fill="#6e6a64" ${st(2)}/>`; }).join('');
+  // one log per unit of fuel, criss-crossed
+  for (let i = 0; i < Math.max(1, W_.fuel); i++) { const a = (i % 2 ? 1 : -1) * (14 + i * 6), L = m(.6, y) / 2; o += `<g transform="rotate(${a} ${x} ${y - 4 - i * 2})"><rect x="${x - L}" y="${y - 9 - i * 2}" width="${L * 2}" height="${m(.1, y)}" rx="5" fill="${W_.fuel ? '#7a4f2a' : '#3a3634'}" ${st(2)}/></g>`; }
+  if (k) {
+    const h = m(.7, y) * k, w = m(.28, y) * k;
+    o += `<g filter="url(#glow)"><path class="flick" d="M${x} ${y - 6 - h} C${x + w} ${y - 6 - h * .55} ${x + w * .8} ${y - 6} ${x} ${y - 6} C${x - w * .8} ${y - 6} ${x - w} ${y - 6 - h * .55} ${x} ${y - 6 - h}Z" fill="#ff9a3c"/>
+      <path class="flick" d="M${x} ${y - 6 - h * .55} C${x + w * .5} ${y - 6 - h * .3} ${x + w * .4} ${y - 6} ${x} ${y - 6} C${x - w * .4} ${y - 6} ${x - w * .5} ${y - 6 - h * .3} ${x} ${y - 6 - h * .55}Z" fill="#ffe08a"/></g>`
+      + [0, 1, 2].map(i => `<circle class="spark" style="animation-delay:-${i * .45}s" cx="${x - 8 + i * 8}" cy="${y - h * .6}" r="1.8" fill="#ffd27a"/>`).join('');
+  } else o += `<path class="smoke" d="M${x} ${y - 12} q-6 -10 2 -18 q8 -10 0 -20" stroke="#aaa" stroke-width="3" fill="none"/>`;
+  return o + `<rect x="${x - 50}" y="${y - 100}" width="100" height="110" fill="transparent"/></g>`;
+}
+function seatSVG() { const { x, y } = SEAT, L = m(1.1, y), D = m(.28, y); return `<g><rect x="${x - L / 2}" y="${y - D}" width="${L}" height="${D}" rx="${D / 2}" fill="#6a4a2c" ${st()}/><ellipse cx="${x + L / 2}" cy="${y - D / 2}" rx="${D * .3}" ry="${D / 2}" fill="#b08a5a" ${st(2)}/><path d="M${x - L / 3} ${y - D * .55} h${L / 4} M${x + 4} ${y - D * .35} h${L / 5}" stroke="#4a3018" stroke-width="2"/></g>`; }
+function stickSVG() { if (W_.stickTaken) return ''; const { x, y } = STICK; return ln(`M${x} ${y} L${x + m(.25, y)} ${y - m(.68, y)}`, 3, '#6a4a2c'); }
+function crateSVG() {
+  const { x, y } = CRATE, w = m(.55, y), h = m(.38, y);
+  let o = `<g data-act="crate"><rect x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" rx="4" fill="${stage === 0 ? '#3e6ea8' : '#a77b4c'}" ${st()}/><path d="M${x - w / 2} ${y - h * .5} h${w}" stroke="${INK}" stroke-width="1.6"/>`;
+  if (W_.crateOpen) {
+    o += Array.from({ length: W_.food }, (_, i) => `<g transform="translate(${x - w / 4 + i * w / 4} ${y - h - 4})">${foodShape(FOOD[stage], FOOD[stage].raw, .7)}</g>`).join('');
+    o += `<path d="M${x - w / 2} ${y - h} l-6 ${-h * .9} l${w} 0 l6 ${h * .9}" fill="${stage === 0 ? '#5a8ac0' : '#b88c5c'}" ${st()} opacity=".95"/>`;
+  } else o += `<rect x="${x - w / 2 - 3}" y="${y - h - 7}" width="${w + 6}" height="9" rx="3" fill="${stage === 0 ? '#5a8ac0' : '#b88c5c'}" ${st()}/>`;
+  return o + `</g>`;
+}
+function pileSVG() {
+  const { x, y } = PILE, d = m(.17, y); let o = '';
+  const pos = [[0, 0], [1, 0], [2, 0], [.5, 1], [1.5, 1], [1, 2]];
+  for (let i = 0; i < W_.pile; i++) { const [cx, cy] = pos[i]; o += `<circle cx="${x + cx * d}" cy="${y - d / 2 - cy * d * .85}" r="${d / 2}" fill="#b08a5a" ${st(2)}/><circle cx="${x + cx * d}" cy="${y - d / 2 - cy * d * .85}" r="${d / 5}" fill="none" stroke="#7a5a32" stroke-width="1.2"/>`; }
+  if (!W_.pile) o += `<path d="M${x - 4} ${y} q${d} -4 ${d * 2.4} 0" stroke="#7a5a32" stroke-width="2" fill="none" opacity=".6"/>`;
+  return o;
+}
+function blockSVG() {
+  const { x, y } = BLOCK, w = m(.45, y), h = m(.38, y);
+  let o = `<rect x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" fill="#8a5a32" ${st()}/><ellipse cx="${x}" cy="${y - h}" rx="${w / 2}" ry="${w / 7}" fill="#c8a06a" ${st(2)}/>`;
+  if (W_.blockLog === 1) o += `<rect x="${x - m(.09, y)}" y="${y - h - m(.32, y)}" width="${m(.18, y)}" height="${m(.32, y)}" fill="#b08a5a" ${st(2)}/>`;
+  if (W_.blockLog === 2) o += `<g transform="rotate(-24 ${x} ${y - h})"><rect x="${x - m(.1, y)}" y="${y - h - m(.3, y)}" width="${m(.09, y)}" height="${m(.3, y)}" fill="#c8a06a" ${st(2)}/></g><g transform="rotate(24 ${x} ${y - h})"><rect x="${x + m(.01, y)}" y="${y - h - m(.3, y)}" width="${m(.09, y)}" height="${m(.3, y)}" fill="#c8a06a" ${st(2)}/></g>`;
+  return o;
+}
+// shelter by budget, real sizes in metres: [width, height]
+const SHELTER_SIZE = [[3.0, 3.0], [3.2, 2.7], [2.2, 1.5], [2.0, 1.3], [1.3, .85]];
+function shelterSVG(lit) {
+  const { x, y } = SHELTER, [mw, mh] = SHELTER_SIZE[stage], w = m(mw, y), h = m(mh, y);
+  const glowOn = W_.lampOn || (lit && !W_.sleeping && stage <= 1), win = glowOn ? '#ffd27a' : '#9fc3dd', wf = glowOn ? 'filter="url(#glow)"' : '';
+  const dark = '#2a1d14', door = W_.flap ? (glowOn ? '#ffcf70' : dark) : null;
+  let o = `<g data-act="shelter" filter="url(#cray)"><ellipse cx="${x}" cy="${y + 2}" rx="${w * .55}" ry="5" fill="#00000035"/>`;
+  o += [
+    () => `<path d="M${x - w / 2} ${y} L${x} ${y - h} L${x + w / 2} ${y} Z" fill="#7a5236" ${st()}/><path d="M${x - w * .34} ${y} L${x} ${y - h * .7} L${x + w * .34} ${y} Z" fill="${win}" ${st()} ${wf}/>
+           <path d="M${x} ${y - h * .7} V${y} M${x - w * .17} ${y - h * .35} H${x + w * .17}" stroke="${INK}" stroke-width="1.6"/><rect x="${x - m(.45, y)}" y="${y - m(1.9, y)}" width="${m(.9, y)}" height="${m(1.9, y)}" fill="${door || '#0000'}" ${door ? st(1.6) : ''}/>
+           <rect x="${x - w * .55}" y="${y - 3}" width="${w * 1.1}" height="6" fill="#a77b4c" ${st(1.6)}/>${Array.from({ length: 7 }, (_, i) => `<circle cx="${x - w * .48 + i * w * .16}" cy="${y - h * .92 + Math.abs(i - 3) * h * .22}" r="2.2" fill="#ffe08a" ${lit ? 'filter="url(#glow)"' : ''}/>`).join('')}`,
+    () => `<rect x="${x - w / 2}" y="${y - h * .62}" width="${w}" height="${h * .62}" fill="#9a6a3e" ${st()}/>${[1, 2, 3, 4].map(i => `<path d="M${x - w / 2} ${y - i * h * .12} H${x + w / 2}" stroke="${INK}" stroke-width="1.2"/>`).join('')}
+           <path d="M${x - w * .58} ${y - h * .6} L${x} ${y - h} L${x + w * .58} ${y - h * .6} Z" fill="#6a3a24" ${st()}/><rect x="${x + w * .22}" y="${y - h * 1.02}" width="${w * .08}" height="${h * .26}" fill="#7a6a5a" ${st(2)}/>
+           <rect x="${x - w * .3}" y="${y - m(1.9, y)}" width="${m(.85, y)}" height="${m(1.9, y)}" fill="${door || '#5a3a22'}" ${st(2)}/><rect x="${x + w * .08}" y="${y - h * .48}" width="${w * .24}" height="${h * .2}" fill="${win}" ${st(2)} ${wf}/>`,
+    () => `<path d="M${x - w / 2} ${y} L${x} ${y - h} L${x + w / 2} ${y} Z" fill="#e07a3a" ${st()}/><path d="M${x} ${y - h} L${x - w * .2} ${y} L${x + w * .18} ${y} Z" fill="${door || '#8a3a1a'}" ${st(2)} ${door && glowOn ? wf : ''}/><path d="M${x} ${y - h} V${y - h - 8}" stroke="${INK}" stroke-width="2.4"/>`,
+    () => `<path d="M${x - w / 2} ${y} L${x} ${y - h} L${x + w / 2} ${y} Z" fill="#b8a27a" ${st()}/><rect x="${x + w * .12}" y="${y - h * .45}" width="${w * .14}" height="${h * .18}" fill="#8a6a4a" ${st(1.6)}/><path d="M${x} ${y - h} L${x - w * .16} ${y} L${x + w * .14} ${y} Z" fill="${door || '#5a4a3a'}" ${st(2)} ${door && glowOn ? wf : ''}/>`,
+    () => `<path d="M${x - w / 2} ${y} L${x - w * .48} ${y - h * .8} L${x + w * .46} ${y - h * .86} L${x + w / 2} ${y} Z" fill="#c89a62" ${st()}/><path d="M${x - w * .48} ${y - h * .8} L${x - w * .6} ${y - h} L${x + w * .36} ${y - h * 1.04} L${x + w * .46} ${y - h * .86}" fill="#d9b07a" ${st()}/>
+           <rect x="${x - w * .22}" y="${y - h * .6}" width="${w * .4}" height="${h * .6}" fill="${door || '#5a4024'}" ${st(1.6)}/><text x="${x - w * .44}" y="${y - h * .3}" font-family="Nanum Pen Script" font-size="${m(.18, y)}" fill="${INK}">FRAGILE</text>`,
+  ][stage]();
+  return o + `</g>`;
+}
+function groundSVG(g) {
+  const fg = TOD[time].fg;
+  return `<path d="${layerPath(x => 478 + 10 * Math.sin(x * .016 + 1))}" fill="${g(fg)}"/>`
+    + [[24, 650], [70, 520], [180, 655], [250, 520], [372, 650], [200, 512]].map(([x, y]) => ln(`M${x} ${y} l-4 -12 M${x + 4} ${y} l1 -15 M${x + 8} ${y} l5 -11`, 2.4, mix(fg, '#8aa070', .35))).join('');
+}
+function renderWorld() {
+  const lit = time === 'evening' || time === 'night';
+  part('back').innerHTML = pileSVG() + blockSVG() + shelterSVG(lit);
+  part('front').innerHTML = fireSVG(lit) + seatSVG() + stickSVG() + crateSVG();
+  part('seatFront').innerHTML = act.sit ? seatSVG() : '';
+}
+
+// ---------- 복슬이 actor ----------
+const act = { x: 205, y: 628, dir: 1, pose: null, look: null, item: '', hidden: false, sit: false, lift: 0 };
+const actScale = () => ds(act.y) * U / ACT_K;
+let sayText = '', sayTimer;
+function placeActor() {
+  const a = part('actor'); if (!a) return;
+  const k = actScale(), y = act.y - act.lift;
+  a.setAttribute('transform', `translate(${act.x} ${y}) scale(${k * act.dir} ${k}) translate(-100 -205)`);
+  a.style.opacity = act.hidden ? 0 : 1;
+  const b = part('bubble'); b.setAttribute('transform', `translate(${Math.max(80, Math.min(310, act.x))} ${y - 175 * k})`);
+}
+function drawActor() {
+  const a = part('actor'); if (!a) return;
+  a.innerHTML = `<g id="bud">${buddy(stage, act.pose, act.look)}</g><g id="item">${act.item}</g><rect x="20" y="40" width="160" height="170" fill="transparent" data-act="buddy"/>`;
+  part('bubble').innerHTML = sayText ? (() => { const w = Math.max(70, sayText.length * 14 + 28); return `<rect x="${-w / 2}" y="-34" width="${w}" height="36" rx="18" fill="#fff" stroke="#0002"/><path d="M-8 1 L0 11 L8 1 Z" fill="#fff"/><text y="-9" text-anchor="middle" font-family="Nanum Pen Script" font-size="25" fill="#222">${sayText}</text>`; })() : '';
+  placeActor(); renderWorld();
+}
+function say(text, ms = 2600) { sayText = text; drawActor(); clearTimeout(sayTimer); if (ms) sayTimer = setTimeout(() => { sayText = ''; drawActor(); }, ms); }
+function pop(text, x, y) { const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); Object.entries({ x, y, 'font-family': 'Nanum Pen Script', 'font-size': 24, fill: '#fff', class: 'pop', 'text-anchor': 'middle' }).forEach(([k, v]) => t.setAttribute(k, v)); t.textContent = text; part('fx').appendChild(t); setTimeout(() => t.remove(), 1000); }
+// local (buddy) point → world point
+const toWorld = ([lx, ly]) => { const k = actScale(); return [act.x + (lx - 100) * k * act.dir, act.y - act.lift + (ly - 205) * k]; };
+const fist = (i, pose = act.pose) => arms(stage, pose)[i];
+const mid = (pose = act.pose) => { const A = arms(stage, pose); return [(A[0][0] + A[1][0]) / 2, (A[0][1] + A[1][1]) / 2]; };
+
+// ---------- timing helpers ----------
+let runId = 0;
+const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => id === runId ? ok() : no('cancel'), ms));
+function tween(ms, id, fn) {
+  return new Promise((ok, no) => { const t0 = performance.now(); const step = now => { if (id !== runId) return no('cancel'); const p = Math.min(1, (now - t0) / ms); fn(p); p < 1 ? requestAnimationFrame(step) : ok(); }; requestAnimationFrame(step); });
+}
+async function walk(x, y, id) {
+  act.sit = false; act.lift = 0; const x0 = act.x, y0 = act.y, d = Math.hypot(x - x0, (y - y0) * 2);
+  if (d < 2) return; act.dir = x < x0 ? -1 : 1;
+  const keep = act.pose; if (!['carry'].includes(keep)) act.pose = 'down'; drawActor();
+  part('actor').classList.add('walking');
+  await tween(d * 9, id, p => { act.x = x0 + (x - x0) * p; act.y = y0 + (y - y0) * p; placeActor(); });
+  part('actor').classList.remove('walking'); act.pose = keep; drawActor();
+}
+function sitOnSeat() { act.sit = true; const k = actScale(), D = m(.28, SEAT.y); act.lift = D - (SEAT.y - act.y) - (205 - geo(stage).bot) * k; drawActor(); }
+function flyLog(from, to, id) {
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); part('fx').appendChild(g);
+  const L = m(.5, to[1]), D = m(.1, to[1]);
+  return tween(450, id, p => { const x = from[0] + (to[0] - from[0]) * p, y = from[1] + (to[1] - from[1]) * p - Math.sin(p * Math.PI) * 50; g.innerHTML = `<g transform="rotate(${p * 200} ${x} ${y})"><rect x="${x - L / 2}" y="${y - D / 2}" width="${L}" height="${D}" rx="4" fill="#7a4f2a" ${st(2)}/></g>`; }).finally(() => g.remove());
+}
+function burst(x, y, color, n = 8) {
+  for (let i = 0; i < n; i++) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); Object.entries({ cx: x, cy: y, r: 2.2, fill: color, class: 'chip' }).forEach(([k, v]) => c.setAttribute(k, v)); c.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); c.style.setProperty('--dy', (-20 - Math.random() * 40) + 'px'); part('fx').appendChild(c); setTimeout(() => c.remove(), 700); }
+}
+// items drawn in 복슬이's local units (≈150 per metre)
+const ITEM = {
+  log: (pose) => { const [x, y] = mid(pose); return `<rect x="${x - 38}" y="${y - 10}" width="76" height="20" rx="9" fill="#7a4f2a" ${st(2.4)}/><ellipse cx="${x + 38}" cy="${y}" rx="5" ry="10" fill="#b08a5a" ${st(2)}/>`; },
+  food: (pose, col, k = 1) => { const [x, y] = mid(pose); return `<g transform="translate(${x} ${y - 6})">${foodShape(FOOD[stage], col, k * 1.1)}</g>`; },
+  axe: (pose) => { const A = arms(stage, pose), [x, y] = A[1], up = pose === 'chopUp', hx = x + (up ? 30 : 46), hy = y + (up ? -44 : 26);
+    return ln(`M${A[0][0]} ${A[0][1]} L${hx} ${hy}`, 4, '#7a4f2a') + `<g transform="rotate(${up ? -40 : 40} ${hx} ${hy})"><path d="M${hx - 4} ${hy - 12} L${hx + 14} ${hy - 16} L${hx + 14} ${hy + 10} L${hx - 4} ${hy + 6} Z" fill="#9aa2aa" ${st(2)}/></g>`; },
+  bite: (col, k) => { const [x, y] = fist(0, 'eat'); return `<g transform="translate(${x - 4} ${y - 10})">${foodShape(FOOD[stage], col, k * 1.1)}</g>`; },
+  stick: (col, k = 1) => { const [x, y] = fist(0, 'hold'), tx = x - 100, ty = y + 14; return ln(`M${x + 14} ${y + 10} L${tx} ${ty}`, 3.4, '#6a4a2c') + (k > 0 ? `<g transform="translate(${tx + 8} ${ty + 4})">${foodShape(FOOD[stage], col, k * 1.1)}</g>` : ''); },
+};
+
+// ---------- actions (each actually changes the world) ----------
+const lerpC = (a, b, p) => mix(a, b, p);
+const A = {
+  async wave(id) { act.pose = 'wave'; say(['어서 와!', '왔어? 반가워!', '오늘도 기록하러 왔구나!'][Math.random() * 3 | 0]); await wait(2400, id); act.pose = null; drawActor(); },
+  async chop(id) {
+    if (stage === 4) { say('도끼도 팔았어…'); await wait(2400, id); return; }
+    await walk(BLOCK.x + 42, BLOCK.y + 12, id); act.dir = -1; W_.blockLog = 1; say('장작 패자!', 1600);
+    for (let i = 0; i < 3; i++) {
+      act.pose = 'chopUp'; act.item = ITEM.axe('chopUp'); drawActor(); await wait(380, id);
+      act.pose = 'chopDown'; act.item = ITEM.axe('chopDown'); drawActor(); burst(BLOCK.x, BLOCK.y - m(.4, BLOCK.y), '#d8b080'); pop('탁!', BLOCK.x, BLOCK.y - 40); await wait(320, id);
+    }
+    W_.blockLog = 2; drawActor(); await wait(500, id);
+    W_.blockLog = 0; W_.pile = Math.min(6, W_.pile + 2); act.item = ''; act.pose = 'up'; say('장작 두 개 완성!'); await wait(1600, id); act.pose = null; drawActor();
+  },
+  async addWood(id) {
+    if (!W_.pile) { if (stage === 4) { say('장작이 없어… 불 꺼지겠다', 2600); await wait(3000, id); return; } await A.chop(id); }
+    await walk(PILE.x + 30, PILE.y + 14, id); act.pose = 'pick'; drawActor(); await wait(500, id);
+    W_.pile--; act.pose = 'carry'; act.item = ITEM.log('carry'); drawActor(); await wait(300, id);
+    await walk(FIRE.x + 66, FIRE.y + 14, id); act.dir = -1;
+    act.pose = 'throw'; act.item = ''; drawActor(); await flyLog(toWorld(mid('carry')), [FIRE.x, FIRE.y - 14], id);
+    W_.fuel = Math.min(4, W_.fuel + 1); burst(FIRE.x, FIRE.y - 30, '#ffd27a', 12); drawActor(); say('화르륵!'); await wait(1600, id); act.pose = null; drawActor();
+  },
+  async roast(id) {
+    const f = FOOD[stage];
+    await walk(CRATE.x - 52, CRATE.y + 2, id); act.dir = 1; act.pose = 'pick'; W_.crateOpen = true; drawActor(); await wait(700, id);
+    if (!f || !W_.food) { act.pose = 'limp'; say('상자가 텅 비었어…', 2600); await wait(2600, id); W_.crateOpen = false; act.pose = null; drawActor(); return; }
+    W_.food--; act.pose = 'carry'; act.item = ITEM.food('carry', f.raw); drawActor(); await wait(400, id); W_.crateOpen = false; drawActor();
+    await walk(STICK.x - 20, STICK.y + 6, id); act.pose = 'pick'; drawActor(); await wait(400, id); W_.stickTaken = true; say(`${f.name} 꽂고…`, 1400);
+    // sit where the stick tip reaches over the fire
+    const k0 = ds(SEAT.y + 4) * U / ACT_K, tipLocal = fist(0, 'hold')[0] - 100 + 8;
+    await walk(FIRE.x - (tipLocal - 100) * k0, SEAT.y + 4, id); act.dir = 1; act.pose = 'hold'; act.item = ITEM.stick(f.raw); sitOnSeat();
+    say(`${f.name} 굽는 중…`, 0);
+    await tween(5200, id, p => { part('item').innerHTML = ITEM.stick(lerpC(f.raw, f.done, p)); if (Math.abs(p - .5) < .01) pop('뒤집뒤집', FIRE.x, FIRE.y - 90); });
+    act.item = ITEM.stick(f.done) + `<path class="smoke" d="M${fist(0, 'hold')[0] - 92} ${fist(0, 'hold')[1] + 2} q-4 -8 2 -14" stroke="#eee" stroke-width="2" fill="none"/>`; say('다 익었다!', 1400); await wait(1400, id);
+    act.pose = 'eat';
+    for (const k of [1, .66, .33]) { act.item = ITEM.bite(f.done, k); drawActor(); const w = toWorld(fist(0, 'eat')); burst(w[0], w[1], f.done, 4); pop('냠', w[0], w[1] - 20); await wait(700, id); }
+    act.item = ''; W_.stickTaken = false; act.pose = 'up'; say(`${f.line}`); await wait(2200, id); act.pose = null; drawActor();
+  },
+  async warm(id) {
+    const k0 = ds(SEAT.y + 4) * U / ACT_K; await walk(SEAT.x - 20, SEAT.y + 4, id); act.dir = 1; act.pose = 'fwd'; sitOnSeat(); say(W_.fuel ? '따뜻하다~' : '불이 꺼졌어…', 3000); await wait(4200, id); act.pose = null; act.sit = false; act.lift = 0; drawActor();
+  },
+  async stretch(id) { act.pose = 'up'; say('으아~ 좋은 아침!'); await tween(1200, id, p => { act.lift = Math.sin(p * Math.PI) * 10; placeActor(); }); await wait(800, id); act.pose = null; drawActor(); },
+  async stars(id) { await walk(232, 606, id); act.pose = 'down'; act.look = 'up'; say('별 진짜 많다…', 3200); await wait(4200, id); act.look = null; drawActor(); },
+  async sleep(id) {
+    await walk(SHELTER.x, SHELTER.y + 8, id); W_.flap = true; say('졸려… 잘 자!', 1400); await wait(1200, id);
+    await tween(500, id, p => { act.y = SHELTER.y + 8 - 6 * p; part('actor').style.opacity = 1 - p; placeActor(); });
+    act.hidden = true; W_.flap = false; W_.sleeping = true; W_.lampOn = true; drawActor(); await wait(1600, id);
+    W_.lampOn = false; drawActor(); part('zzz').style.opacity = 1; await wait(10000, id);
+    part('zzz').style.opacity = 0; W_.lampOn = true; W_.flap = true; drawActor(); await wait(500, id);
+    act.hidden = false; act.y = SHELTER.y + 8; W_.sleeping = false; W_.lampOn = false; drawActor(); say('잘 잤다!'); await wait(800, id); W_.flap = false; drawActor(); await walk(205, 628, id);
+  },
+  async idle(id) { act.pose = null; drawActor(); await wait(2000 + Math.random() * 2000, id); },
+};
+const PLAN = {
+  morning: ['stretch', 'roast', 'chop', 'warm'],
+  day:     ['chop', 'roast', 'warm', 'idle'],
+  evening: ['roast', 'warm', 'roast', 'idle'],
+  night:   ['warm', 'stars', 'roast', 'sleep'],
+};
+async function routine(greet) {
+  const id = ++runId;
+  try {
+    if (greet) await A.wave(id);
+    for (let i = 0; ; i++) {
+      // keep the fire alive first: real chores before leisure
+      if (W_.fuel <= 1 && (W_.pile || stage < 4)) await A.addWood(id);
+      else await A[PLAN[time][i % PLAN[time].length]](id);
+      await wait(700, id);
+    }
+  } catch (e) { if (e !== 'cancel') throw e; }
+}
+function interrupt() {
+  runId++; act.item = ''; act.hidden = false; act.sit = false; act.lift = 0; act.pose = null; act.look = null;
+  Object.assign(W_, { crateOpen: false, stickTaken: false, blockLog: 0, flap: false, lampOn: false, sleeping: false });
+  const z = part('zzz'); if (z) z.style.opacity = 0;
+  const a = part('actor'); if (a) { a.style.opacity = 1; a.classList.remove('walking'); }
+  if (act.y < 600) act.y = 628;
+}
+function resetWorld() { Object.assign(W_, { fuel: 2, pile: OWN.wood[stage], food: OWN.food[stage] }); if (stage === 4) W_.fuel = 1; }
+setInterval(() => { if (W_.fuel > 0 && el) { W_.fuel--; renderWorld(); } }, 25000);   // the fire burns down by itself
+function draw() {
+  const t = TOD[time], [sTop, sMid, sHor] = t.sky;
+  const gloom = [0, 0, .08, .2, .42][stage], g = c => mix(c, '#8a8f99', gloom), L = k => g(mix(sHor, t.fg, k));
+  const lit = time === 'evening' || time === 'night';
+  let svg = `<defs>
+    <linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g(sTop)}"/><stop offset=".4" stop-color="${g(sMid)}"/><stop offset=".55" stop-color="${g(sHor)}"/></linearGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g(sHor)}" stop-opacity="0"/><stop offset="1" stop-color="${g(sHor)}" stop-opacity=".55"/></linearGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#ffb860" stop-opacity=".5"/><stop offset="1" stop-color="#ffb860" stop-opacity="0"/></radialGradient>
+    <radialGradient id="orbglow"><stop offset="0" stop-color="${t.orb[0]}" stop-opacity=".55"/><stop offset="1" stop-color="${t.orb[0]}" stop-opacity="0"/></radialGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="flecks" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -12 6.4"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <filter id="fuzz" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.4" seed="9" result="gr"/><feColorMatrix in="gr" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.7" result="ga"/><feComposite in="d" in2="ga" operator="in"/></filter>
+    <filter id="cray" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.9" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.6" seed="1" result="gr"/><feColorMatrix in="gr" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.4 1.6" result="ga"/><feComposite in="d" in2="ga" operator="in"/></filter>
+    <pattern id="scribble" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <path d="M0 3 L22 3 M0 9 L22 9 M0 15 L22 15 M0 21 L22 21" stroke="#6f6f6f" stroke-width="1.6" opacity=".7"/><path d="M3 0 L5 22 M13 0 L11 22" stroke="#d4d4d4" stroke-width="1.2" opacity=".6"/>
+    </pattern>
+  </defs><rect width="${W}" height="${Hh}" fill="url(#skyg)"/>`;
+  if (time === 'night') svg += Array.from({ length: 60 }, (_, i) => `<circle class="tw" style="animation-delay:-${(i * .37) % 3}s" cx="${(i * 97) % W}" cy="${100 + (i * 53) % 260}" r="${i % 7 ? .9 : 1.6}" fill="#fff"/>`).join('');
+  const [oc, ox, oy, orr] = t.orb;
+  if (stage < 4) svg += `<circle cx="${ox}" cy="${oy}" r="${orr * 4}" fill="url(#orbglow)"/><circle cx="${ox}" cy="${oy}" r="${orr}" fill="${oc}"/>`;
+  const nCloud = [2, 2, 3, 4, 6][stage], cc = mix(g(sHor), stage >= 3 ? '#555a66' : '#ffffff', time === 'night' ? .08 : .55);
+  svg += Array.from({ length: nCloud }, (_, i) => `<g class="drift" style="animation-duration:${60 + i * 25}s;animation-delay:-${i * 17}s"><ellipse cx="${60 + i * 90}" cy="${110 + (i % 3) * 45}" rx="${50 + (i % 2) * 20}" ry="12" fill="${cc}" opacity="${stage >= 3 ? .85 : .6}"/></g>`).join('');
+  if (time === 'day' && stage < 3) svg += `<g class="birds" fill="none" stroke="${L(.6)}" stroke-width="1.6"><path d="M80 200 q5 -5 10 0 q5 -5 10 0"/><path d="M104 186 q4 -4 8 0 q4 -4 8 0"/></g>`;
+  svg += `<path d="${layerPath(FAR)}" fill="${L(.22)}"/><rect y="200" width="${W}" height="110" fill="url(#mist)"/>`;
+  svg += `<path d="${layerPath(MID)}" fill="${L(.42)}"/>` + [30, 70, 250, 290, 330].map((x, i) => pine(x, MID(x) + 6, 40 + (i % 2) * 14, L(.42))).join('') + `<rect y="290" width="${W}" height="70" fill="url(#mist)"/>`;
+  svg += `<path d="${layerPath(NEAR)}" fill="${L(.66)}"/>` + [10, 180, 220, 370].map((x, i) => pine(x, NEAR(x) + 6, 56 + (i % 2) * 18, L(.66))).join('');
+  const fg = g(t.fg);
+  const rc = L(.84);
+  svg += `<path d="${layerPath(GROUND)}" fill="${rc}"/>` + props(stage, rc, lit);
+  svg += groundSVG(g) + `<g id="back"></g><g id="front"></g><g id="actor"></g><g id="seatFront"></g><g id="fx"></g>`;
+  if (stage === 4) svg += Array.from({ length: 40 }, (_, i) => `<path class="rain" style="animation-delay:-${(i * .13) % 1}s" d="M${(i * 41) % W} ${(i * 67) % 600} l-5 16" stroke="${mix(g(sHor), '#ffffff', .4)}" stroke-width="1.4" opacity=".55"/>`).join('');
+  const zx = SHELTER.x + 14, zy = SHELTER.y - 96;
+  svg += `<g id="zzz" style="opacity:0;transition:opacity .6s" font-family="Nanum Pen Script" fill="#fff"><text class="zz" x="${zx}" y="${zy}" font-size="22">z</text><text class="zz" style="animation-delay:-.7s" x="${zx + 12}" y="${zy - 16}" font-size="28">z</text><text class="zz" style="animation-delay:-1.4s" x="${zx + 26}" y="${zy - 36}" font-size="34">Z</text></g>`;
+  svg += `<g id="bubble"></g>`;
+  if (stage === 0) svg += Array.from({ length: 7 }, (_, i) => `<g class="coin" style="animation-delay:-${(i * .33).toFixed(2)}s"><circle cx="${130 + i * 34}" cy="${300 + (i * 29) % 40}" r="6" fill="#f2c94c" stroke="#a07a10" stroke-width="2"/></g>`).join('');
+  el.innerHTML = svg; drawActor();
+  document.body.style.setProperty('--camp-ground', fg);
+}
+const POSE_OF = { cheer: 'up', wave: 'wave', listen: 'wave', wipe: 'out', droop: 'limp' };
+let started = false;
+async function tap(e) {
+  const what = e.target.closest('[data-act]')?.dataset.act; if (!what) return;
+  interrupt(); drawActor(); const id = runId;
+  try {
+    if (what === 'fire') await (W_.fuel <= 2 ? A.addWood(id) : A.roast(id));
+    else if (what === 'crate') await A.roast(id);
+    else if (what === 'shelter') { if (time === 'night') await A.sleep(id); else { await walk(SHELTER.x - 40, SHELTER.y + 20, id); act.pose = 'wave'; say(['우리 집 최고!', '여기가 내 아지트!', '집 안 깔끔하지?'][stage % 3]); await wait(2400, id); } }
+    else if (what === 'buddy') { part('bud').classList.add('hop'); say(['간지러워!', '화이팅! 힘내!!', '오늘 뭐 샀어?', '불 따뜻하다~'][Math.random() * 4 | 0]); await wait(1800, id); }
+    act.pose = null; drawActor(); await wait(500, id); routine();
+  } catch (err) { if (err !== 'cancel') throw err; }
+}
+return {
+  mount(svg) { el = svg; el.addEventListener('click', tap); },
+  setStage(s) {
+    if (started && s === stage) return;
+    stage = s; interrupt(); resetWorld(); draw(); routine(!started); started = true;
+  },
+  // a one-off line from the app (after a save, while listening, …); the routine resumes after it
+  react(line, ms = 2400, pose) {
+    if (!started) return;
+    interrupt(); act.pose = POSE_OF[pose] || null; say(line, ms); const id = runId;
+    wait(ms, id).then(() => { act.pose = null; drawActor(); routine(); }).catch(() => {});
+  },
+  // re-check the time of day (called every few minutes and when the app comes back)
+  tick() { const t = autoTime(); if (started && t !== time) { time = t; draw(); } },
+};
+})();
 
 // ---------- Self-check: open index.html?test ----------
 function selfTest() {
@@ -766,12 +1228,10 @@ function selfTest() {
   eq(salaryAvg([...rows, { id: 9, date: '2026-04-30', type: 'income', amount: 30000, category: '급여', memo: '' },
     { id: 8, date: '2026-03-31', type: 'income', amount: 1, category: '급여', memo: '' }], T), { avg: 25000, n: 2 }, 'tax-year salary average');
 
-  // 불씨
-  const key = (r, idle) => { const s = stage(r, idle); return [s.key, s.face, s.pose]; };
-  eq([0, .29, .3, .6, .85, 1, 1.3].map(r => key(r, 0)), [['calm', 'calm', 'down'], ['low', 'normal', 'down'], ['mid', 'normal', 'down'],
-    ['hot', 'worried', 'wipe'], ['vhot', 'worried', 'wipe'], ['over', 'panic', 'cheer'], ['over', 'panic', 'cheer']], 'stages');
-  eq([key(.5, 1)[0], key(.5, 3)[0], key(1.3, 7)[0], stage(.5, 0, false).key], ['mid', 'fading', 'out', 'nobudget'], 'idle and no budget');
-  eq([flameScale(0), flameScale(1), flameScale(5)], [0.5, 1.2, 1.45], 'flame size clamps');
+  // 복슬이's budget stage (pace through the month)
+  eq([campStage(0, 10000, T), campStage(2000, 10000, '2026-12-15'), campStage(5000, 10000, '2026-12-15'), campStage(9000, 10000, '2026-12-29'),
+      campStage(11000, 10000, '2026-12-30'), campStage(500, 0, T), campStage(1000, 10000, '2026-12-01'), campStage(5000, 10000, '2026-12-10')],
+     [0, 0, 2, 3, 4, 2, 1, 3], 'camp stages');
   eq(idleDays([...rows, { id: 'auto-x-2026-12', date: '2026-12-20', createdAt: '2026-12-20T02:00:00Z' }], '2026-12-10'), 3, 'idle ignores auto entries');
 
   // Calendar: December 2026 starts on a Tuesday (2 blanks), 31 days.
@@ -799,8 +1259,6 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
-const pick = a => a[Math.floor(Math.random() * a.length)];
-const night = matchMedia('(prefers-color-scheme: dark)');
 
 let data = JSON.parse(localStorage.cache || '{"tx":[],"fav":[],"config":{},"pending":[]}');
 data.pending ||= [];
@@ -853,8 +1311,7 @@ function show(view) {
   scrollTo(0, 0);
 }
 
-// --- 불씨 drawing and reactions ---
-let reaction = null, reactionTimer, stageKey = null, stageLine = '';
+// --- 복슬이: stage follows the data; reactions become its speech bubble ---
 const lastLine = {};
 function rot(key) {
   const a = LINES[key]; let i = Math.floor(Math.random() * a.length);
@@ -867,47 +1324,19 @@ function buddyState() {
   return { budget, spent: cur.expense, byCat: cur.byCat, r: budget ? cur.expense / budget : 0, idle: idleDays(data.tx, today) };
 }
 function drawBuddy() {
-  const { budget, spent, r, idle } = buddyState();
-  const st = stage(r, idle, budget > 0);
-  const sleepyNight = night.matches && !st.fade && r < 0.6 && st.key !== 'nobudget';
-  const face = reaction ? reaction.face : (sleepyNight ? 'sleepy' : st.face);
-  const pose = reaction && reaction.pose ? reaction.pose : st.pose;
-  let scale = flameScale(r), col = flameColor(r);
-  if (st.fade === 1) { scale = 0.42; col = mix(col, '#9a8a7a', 0.55); }
-  if (st.fade === 2) { scale = 0.32; col = '#8f8476'; }
-  const core = mix(col, '#fff3c4', st.fade ? 0.3 : 0.6), f = FACE[face];
-  const sweat = st.sweat && !reaction ? '<path class="sweat" d="M86 52 q4 7 0 10 q-4 -3 0 -10 Z" fill="#8cc8f0" stroke-width="1.5"/>'
-    + (st.sweat > 1 ? '<path class="sweat d2" d="M32 60 q4 7 0 10 q-4 -3 0 -10 Z" fill="#8cc8f0" stroke-width="1.5"/>' : '') : '';
-  const sparks = st.sparks ? [[-14, 0], [10, .3], [22, .6], [-24, .45]].map(([dx, d]) =>
-    `<circle class="spark" cx="60" cy="30" r="2.5" fill="${col}" stroke="none" style="--dx:${dx}px;animation-delay:${d}s"/>`).join('') : '';
-  const smoke = st.fade ? [[-6, 0], [8, .8], [-2, 1.6]].map(([dx, d]) =>
-    `<circle class="smoke" cx="60" cy="8" r="6" fill="#9b948c" stroke="none" style="--dx:${dx}px;animation-delay:${d}s"/>`).join('') : '';
-  const [la, ra] = ARMS[pose];
-  const hand = p => { const m = p.match(/(-?[\d.]+) (-?[\d.]+)$/); return `<circle cx="${m[1]}" cy="${m[2]}" r="3.6" fill="${col}"/>`; };
-  const arms = `<g class="${pose === 'down' ? 'sway' : ''}"><path d="${la}" fill="none"/>${hand(la)}</g>`
-             + `<g class="${pose === 'wave' ? 'wave' : ''}"><path d="${ra}" fill="none"/>${hand(ra)}</g>`;
-  $('buddySvg').innerHTML = `<g class="flame" style="transform:scale(${scale.toFixed(3)})"><g class="flick" style="--fs:${(st.fade ? 4 : Math.max(0.25, 2.4 - 1.9 * Math.min(r, 1.1))).toFixed(2)}s">`
-    + `<g stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#rough)">`
-    + (pose === 'wipe' ? '' : arms)
-    + `<path d="M60 14 C76 34 96 48 92 76 C89 98 74 108 60 108 C46 108 31 98 28 76 C25 56 40 46 44 30 C50 42 56 40 60 14 Z" fill="${col}"/>`
-    + `<path d="M60 50 C68 62 76 70 74 84 C72 96 66 100 60 100 C54 100 48 96 46 84 C45 74 52 66 60 50 Z" fill="${core}" stroke="none"/>`
-    + `<g class="eyes" fill="var(--ink)">${f.eyes}</g><g fill="none">${f.mouth}</g>${sweat}${pose === 'wipe' ? arms : ''}`
-    + `</g>${sparks}${smoke}</g></g>`
-    + `<path d="M38 114 L82 114 M42 114 L52 106 M78 114 L68 106" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" filter="url(#rough)"/>`;
-  // The bubble shows a reaction, or the stage line (picked again only when the stage changes).
-  const key = sleepyNight ? 'night' : (idle === 1 && !st.fade ? 'bored' : st.key);
-  if (key !== stageKey) { stageKey = key; stageLine = rot(key); }
-  const waiting = (data.pending || []).length;
-  $('bubble').textContent = reaction ? reaction.line : waiting ? `메일로 온 결제 ${waiting}건, 뭐였는지 알려줘!` : stageLine;
-  const p = Math.round(r * 100);
+  const { budget, spent, r } = buddyState(), s = campStage(spent, budget, todayStr()), p = Math.round(r * 100);
+  Camp.setStage(s);
   $('meter').innerHTML = budget
-    ? `예산 HK$ ${fmt(budget)} 중 <b>HK$ ${fmt(spent)}</b> (${p}%)<div class="bar" style="--bar:${col}"><i style="width:${Math.min(100, p)}%"></i></div>`
-    : `이번 달 HK$ ${fmt(spent)} 씀`;
-  $('buddy').className = 'buddy' + (reaction && reaction.anim ? ' ' + reaction.anim : '');
+    ? `${STAGE_NAMES[s]} · 예산 HK$ ${fmt(budget)} 중 <b>HK$ ${fmt(spent)}</b> (${p}%)<div class="bar" style="--bar:${STAGE_BAR[s]}"><i style="width:${Math.min(100, p)}%"></i></div>`
+    : `이번 달 HK$ ${fmt(spent)} 씀 · ⚙에서 한 달 예산을 정해줘`;
 }
-function setMood(face, line, anim = 'happy', ms = 2400, pose) {
-  reaction = { face, line, anim, pose }; drawBuddy();
-  clearTimeout(reactionTimer); reactionTimer = setTimeout(() => { reaction = null; drawBuddy(); }, ms);
+// face/anim are kept for the callers' sake; 복슬이's face follows the budget stage.
+function setMood(face, line, anim = 'happy', ms = 2400, pose) { Camp.react(line, ms, pose || (face === 'worried' || face === 'panic' ? 'wipe' : null)); }
+function greet() {
+  const { budget, idle } = buddyState(), waiting = (data.pending || []).length;
+  const line = waiting ? `메일로 온 결제 ${waiting}건, 뭐였는지 알려줘!` : !budget ? '⚙에서 한 달 예산을 정해줘!'
+    : idle >= 3 ? rot('fading') : idle >= 1 ? rot('bored') : '어서 와! 오늘은 뭐 썼어?';
+  setMood('happy', line, '', 3200, 'wave');
 }
 // Reaction to a batch of new entries. `before` is buddyState() from before they were added.
 function reactToSave(items, before) {
@@ -917,10 +1346,10 @@ function reactToSave(items, before) {
     const b = Number(data.config['cat:' + c]) || 0;
     return b && (before.byCat[c] || 0) <= b && (after.byCat[c] || 0) > b;
   });
-  if (after.budget && before.r < 1 && after.r >= 1) setMood('panic', '방금 예산 넘었어!! 불났다!!', 'shock', 3000, 'cheer');
-  else if (total >= 500) setMood('panic', `헉, HK$ ${fmt(total)}… 확 탔다!`, 'shock', 2600, 'cheer');
+  if (after.budget && before.r < 1 && after.r >= 1) setMood('panic', '방금 예산 넘었어!! 큰일 났다!!', 'shock', 3000, 'wipe');
+  else if (total >= 500) setMood('panic', `헉, HK$ ${fmt(total)}… 지갑 털렸다!`, 'shock', 2600, 'wipe');
   else if (crossedCat) setMood('worried', `${crossedCat} 예산 넘었어!`, 'shock', 2800, 'wipe');
-  else if (items.some(i => i.type === 'income')) setMood('happy', '월급이다!! 불 좀 식었다~', 'happy', 2600, 'cheer');
+  else if (items.some(i => i.type === 'income')) setMood('happy', '월급이다!! 부자 됐다~', 'happy', 2600, 'cheer');
   else setMood('happy', CAT_LINES[items[items.length - 1].category] || '기록 완료!', 'happy', 2400, 'cheer');
 }
 
@@ -1381,7 +1810,6 @@ $('typed').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 $('saveAll').onclick = saveAll;
 $('cancelAll').onclick = () => { pending = { date: todayStr(), items: [] }; renderPending(); $('says').textContent = ''; setMood('normal', '알겠어, 취소!', '', 1500); };
 $('manualBtn').onclick = () => { $('manual').hidden = !$('manual').hidden; if (!$('manual').hidden) resetForm(); };
-$('buddy').onclick = () => setMood('happy', pick(['뜨거워! 만지지 마~', '안녕~!', '나 불렀어?', '장작은 아껴 쓰자']), 'happy', 2000, 'wave');
 document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setType(b.dataset.type); });
 $('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { form.category = b.dataset.cat; renderForm(); } });
 $('amount').addEventListener('input', sizeAmount);
@@ -1407,8 +1835,8 @@ $('test').onclick = async () => {
   try { const fresh = await api({ action: 'list' }); fresh.config ||= {}; fresh.pending ||= []; data = fresh; persist(); renderSettings(); shareConfigWithWorker(); $('status').textContent = `✓ 연결됨 (기록 ${data.tx.length}건)`; }
   catch (e) { $('status').textContent = '✗ ' + e.message; }
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-night.addEventListener('change', drawBuddy);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); Camp.tick(); } });
+setInterval(Camp.tick, 5 * 60000);
 
 if (location.search.includes('test')) {
   try { selfTest(); document.title = 'TEST OK'; } catch (e) { document.title = 'TEST FAIL: ' + e.message; }
@@ -1421,12 +1849,13 @@ if (setup.get('url') && setup.get('token')) {
   toast('설정 완료 · 연결하는 중…');
 }
 $('url').value = localStorage.url || ''; $('token').value = localStorage.token || '';
+Camp.mount($('camp'));
 resetForm(); render();
 show(localStorage.url ? 'add' : 'set');
 shareConfigWithWorker();
 if (localStorage.pushOn) $('pushStatus').textContent = '✓ 알림 켜져 있어.';
 if (location.hash === '#pending') { history.replaceState(null, '', location.pathname); setTimeout(() => $('pend').scrollIntoView({ behavior: 'smooth' }), 300); }
-else if (localStorage.url) setTimeout(() => setMood('happy', '어서 와! 오늘은 뭐 썼어?', '', 2200, 'wave'), 400);
+else if (localStorage.url) setTimeout(greet, 400);
 refresh();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 </script>

@@ -1,7 +1,7 @@
 // Serves the app from cache so it opens instantly, then refreshes the cache in the background.
 // API calls are POST, so they never pass through here.
-const CACHE = 'budget-v3';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'budget-v4';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'dust/dust-body-face.png', 'dust/dust-body-noface.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
@@ -38,7 +38,7 @@ self.addEventListener('push', e => {
       const { count } = await res.json();
       if (count) body = `메일로 온 결제 ${count}건이 기다리고 있어 🔥 뭐였는지 알려줘!`;
     } catch (err) { /* keep the generic text */ }
-    await self.registration.showNotification('가계부 · 불씨', { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'nightly', data: { url: './#pending' } });
+    await self.registration.showNotification('가계부 · 복슬이', { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'nightly', data: { url: './#pending' } });
   })());
 });
 
