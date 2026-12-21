@@ -1,6 +1,6 @@
 // Serves the app from cache so it opens instantly, then refreshes the cache in the background.
 // API calls are POST, so they never pass through here.
-const CACHE = 'budget-v1';
+const CACHE = 'budget-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
