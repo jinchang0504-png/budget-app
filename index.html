@@ -151,7 +151,10 @@ body {
 .seg button.on { --b: var(--ink); color: var(--paper); }
 .amount { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 2px 0 10px; }
 .amount span { font: 28px 'East Sea Dokdo', cursive; }
-.amount input { font: 72px/1 'East Sea Dokdo', cursive; width: 40px; max-width: calc(100% - 70px); }
+.amount { position: relative; }
+.amount input, .amount .amt-mirror { font: 72px/1 'East Sea Dokdo', cursive; padding: 0; }
+.amount input { width: 40px; }
+.amount .amt-mirror { position: absolute; visibility: hidden; white-space: pre; pointer-events: none; }
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .chips button { padding: 6px 0; min-height: 56px; font-size: 16px; line-height: 1.15; --b: var(--chip); }
 .chips button i, .mini i { font-style: normal; filter: grayscale(1) sepia(.6) contrast(1.2); }
@@ -304,7 +307,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
         <button class="rough" data-type="expense">지출</button>
         <button class="rough" data-type="income">수입</button>
       </div>
-      <label class="amount"><span>HK$</span><input id="amount" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="금액"></label>
+      <label class="amount"><span>HK$</span><span class="amt-mirror" id="amountMirror" aria-hidden="true"></span><input id="amount" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="금액"></label>
       <div id="cats" class="chips"></div>
       <div class="row2">
         <label class="rough field"><input id="memo" placeholder="메모 (선택)" autocomplete="off"></label>
@@ -1337,7 +1340,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.2.1';
+const APP_VERSION = '3.2.2';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1531,11 +1534,15 @@ function renderForm() {
   $('favRow').hidden = editing;
   sizeAmount();
 }
-const measure = document.createElement('canvas').getContext('2d');
+// Size the amount box from a hidden copy of the text in the same font (what the screen really draws),
+// and shrink the font when the number is wider than the screen, so no digit is ever scrolled out of view.
 function sizeAmount() {
-  const el = $('amount'), cs = getComputedStyle(el);
-  measure.font = `${cs.fontSize} ${cs.fontFamily}`;
-  el.style.width = Math.ceil(measure.measureText(el.value || el.placeholder).width + 14) + 'px';
+  const el = $('amount'), mirror = $('amountMirror'), room = el.parentElement.clientWidth - 70;
+  el.style.fontSize = mirror.style.fontSize = '';
+  mirror.textContent = el.value || el.placeholder;
+  let w = mirror.offsetWidth + 24;
+  if (room > 0 && w > room) { el.style.fontSize = mirror.style.fontSize = Math.floor(72 * room / w) + 'px'; w = mirror.offsetWidth + 24; }
+  el.style.width = Math.ceil(w) + 'px';
 }
 document.fonts && document.fonts.ready.then(() => sizeAmount());
 function setType(t) {
