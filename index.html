@@ -744,7 +744,7 @@ const RECEIPT_WORDS = [
     'granola', 'flour', 'sugar', 'salt', 'sauce', '=sce', '=soy', '=oil', 'vinegar', 'ketchup', 'mayo', 'coke', 'cola', 'soda', 'sprite', 'pepsi',
     'chips', 'crisps', 'chocolate', 'choc', 'biscuit', 'cookie', 'candy', 'nuts', 'almond', 'peanut', 'coffee', '=tea', 'juice', 'water', 'drink',
     'beer', 'wine', 'bread', 'toast', 'rice', 'dumpling', 'frozen', 'snack', 'cake', '=jam', 'honey', 'sesame', 'seaweed', 'nori', 'lkk', 'nissin', 'nongshim',
-    '牛奶', '雞蛋', '鷄蛋', '鸡蛋', '麵包', '面包', '白米', '蔬菜', '菜心', '白菜', '豬肉', '猪肉', '雞肉', '鸡肉', '雞翼', '雞胸', '牛肉', '三文魚', '水果',
+    '健達', 'kinder', 'bueno', '牛奶', '雞蛋', '鷄蛋', '鸡蛋', '麵包', '面包', '白米', '蔬菜', '菜心', '白菜', '豬肉', '猪肉', '雞肉', '鸡肉', '雞翼', '雞胸', '牛肉', '三文魚', '水果',
     '生果', '蘋果', '香蕉', '飲品', '汽水', '可樂', '果汁', '零食', '餅乾', '朱古力', '醬油', '豉油', '蠔油', '杯麵', '即食麵', '公仔麵', '出前一丁', '豆腐',
     '乳酪', '芝士', '薯片', '啤酒', '礦泉水', '蒸餾水']],
 ];
@@ -755,9 +755,10 @@ const SHOPS = [[/wellcome|惠康/i, 'Wellcome'], [/park ?n ?shop|百佳/i, 'PARK
 const receiptKey = name => String(name).toUpperCase().replace(/\d+(?:\.\d+)?\s*(?:KG|G|ML|L|S|PK|P|PCS|X\d+)?(?![A-Z])/g, ' ')
   .replace(/[^A-Z\u4e00-\u9fff&]+/g, ' ').trim();
 // Meta lines are recognised by how they start, so products like "COKE NO SUGAR" or "MEMBER PRICE MILK" survive.
-const RC_SKIP = /^(?:tel|date|time|receipt|cashier|member\s*(?:no|card|id|#)|change|cash|octopus|visa|master|card|payment|tender|subtotal|qty|thank|www|http|invoice|points?|no\.?\s*:?\s*\d|#)\b|電話|日期|時間|收據|收銀|會員|找續|現金|八達通|小計|多謝|積分/i;
-const RC_TOTAL = /(?:^|\s)(?:total|合計|合计|總計|總數|總額|amount due|應付)/i;
-const RC_NOT_TOTAL = /sub|saving|qty|items?\b|disc|point|pts/i;   // "TOTAL SAVINGS 3.00" is not the total
+const RC_SKIP = /^(?:tel|date|time|receipt|cashier|member\s*(?:no|card|id|#)|change|cash|octopus|visa|master|card|payment|tender|subtotal|qty|thank|www|http|invoice|points?|no\.?\s*:?\s*\d|#)\b|電話|日期|時間|收據|收銀|會員|找續|現金|八達通|小計|多謝|積分|件數/i;
+// English needs a word start; Chinese labels often carry a prefix (實際應付金額), so they match anywhere.
+const RC_TOTAL = /(?:^|\s)(?:total|amount due)|合計|合计|總計|總數|總額|總金額|应付|應付|實付|實際支付|付款總額/i;
+const RC_NOT_TOTAL = /sub|saving|qty|items?\b|disc|point|pts|件數/i;   // "TOTAL SAVINGS 3.00" is not the total
 const RC_DISC = /\bdisc(?:ount)?\b|\bcoupon\b|優惠|折扣/i;
 // OCR text -> { shop, total, lines: [[name, amount, category | 'disc' | null]] }. `learned` maps receiptKey -> category.
 function parseReceipt(text, learned = {}) {
@@ -1656,6 +1657,8 @@ function selfTest() {
   eq(ps('MTR 12 고마워')[1].map(i => i.slice(0, 2)), [['MTR', 12]], 'thanks after the amount is dropped');
   eq(ps('lunch 50 thanks')[1].map(i => i.slice(0, 2)), [['lunch', 50]], 'en: thanks after the amount is dropped');
   eq(ps('커피 30 정도'), [T, [['커피', 30, 'expense', '식비', false]]], 'filler after the amount is not an item');
+  const r711 = parseReceipt('________________\n7-ELEVEN.\n大埔仔村1號(1159) 電話:22991110\n健達倍多單條裝\n1\n5.00\n總件數\n總金額\n5.00\n實際應付金額\n5.00\n支付寶 參考號 終端號 商戶號\n5.00\n261222173635\n92115902');
+  eq([r711.shop, r711.total, r711.lines], ['7-Eleven', 5, [['健達倍多單條裝', 5, '식비']]], 'real 7-Eleven receipt: Chinese total labels, payment lines after it ignored');
   const rr = parseReceipt('WELLCOME\nCOCA COLA NO SUGAR 2L 15.90\nMEMBER PRICE MILK 20.00\nDISCOVERY CHIPS 12.00\n菜 8.00\nWATER 1.5L 8.5\nTOTAL SAVINGS 3.00\nTOTAL 64.40');
   eq([rr.total, rr.lines.map(l => [l[0], l[1], l[2]])], [64.4, [['COCA COLA NO SUGAR 2L', 15.9, '식비'], ['MEMBER PRICE MILK', 20, '식비'], ['DISCOVERY CHIPS', 12, '식비'], ['菜', 8, null], ['WATER 1.5L', 8.5, '식비']]],
     'receipt: product names with NO/MEMBER/DISC, one-character names, one-decimal prices, TOTAL SAVINGS');
@@ -1777,7 +1780,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.9.3';
+const APP_VERSION = '3.9.4';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
