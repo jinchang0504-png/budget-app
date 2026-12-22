@@ -474,7 +474,7 @@ const KEYWORDS = [
     '레드미니버스', '그린미니버스', '트램', 'tram', '딩딩', '페리', 'ferry', '스타페리', '마카오페리', '터보젯', 'turbojet', 'lrt', '경전철',
     '택시', 'taxi', 'hktaxi', '우버', 'uber', '디디', 'didi', '주차', '톨비', '터널비', '주유', '기름값',
     '공항철도', '에어포트익스프레스', 'airport', '공항버스', 'a21', '고속철', '고속열차', 'xrl', '직통버스', '크로스보더', '셔틀',
-    '옥토퍼스', 'octopus', '출퇴근', '교통비', '공유자전거']],
+    '옥토퍼스', 'octopus', '출퇴근', '교통비', '공유자전거', '엠티아', '엠티얼', '지하철역', '탑업', '교통카드', '케이엠비', '트레인', '메트로']],
   ['expense', '식비', ['점심', '저녁', '아침', '브런치', '야식', '밥', '식사', '회식', '팀점심', '도시락', '런치', 'lunch', 'dinner', '구내식당', '캔틴', 'canteen', '푸드코트',
     '커피', 'coffee', '카페', 'cafe', '스벅', '스타벅스', 'starbucks', '퍼시픽커피', 'pacific', '아라비카', 'arabica', '블루보틀', '라떼', '밀크티', '버블티', '공차',
     '차찬텡', '차찬탱', '맥도날드', '맥날', 'mcd', 'mcdonald', '케이에프씨', 'kfc', '버거킹', '서브웨이', '대가락', '카페드코랄', '페어우드', 'fairwood', '맥심', 'maxim',
@@ -487,7 +487,7 @@ const KEYWORDS = [
     '편의점', '세븐', '7-11', '써클케이', 'circlek', '배달', '푸드판다', 'foodpanda', '딜리버루', 'deliveroo', '=키타', 'keeta', '식당', '커피챗', '간식비']],
   ['expense', '주거', ['월세', '집세', '=렌트', 'rent', '관리비', '보증금', '디파짓', 'deposit', '부동산', '중개수수료', '에이전트비', '이사', '이삿짐', '열쇠',
     '가구', '침대', '매트리스', '커튼', '청소', '청소도우미', '클리닝', '세탁', '빨래방', '코인빨래', '드라이클리닝', '수선', '수리비', '가스레인지', '에어컨', '제습기']],
-  ['expense', '공과금', ['전기', '전기세', '전기요금', 'clp', '씨엘피', 'hk일렉트릭', 'hkelectric', '가스', '가스비', '타운가스', 'towngas', '수도', '수도세', '물값',
+  ['expense', '공과금', ['전기', '전기세', '전기요금', 'clp', '씨엘피', 'hk일렉트릭', '일렉트릭', 'hkelectric', '가스', '가스비', '타운가스', 'towngas', '수도', '수도세', '물값',
     '통신', '통신비', '핸드폰', '휴대폰', '폰비', '폰요금', '요금제', '데이터', '유심', '심카드', 'csl', '스마톤', 'smartone', '=쓰리', '3hk', '차이나모바일', '차이나유니콤',
     '클럽심', 'clubsim', '1o1o', '원오원오', '인터넷', '와이파이', 'wifi', '브로드밴드', 'hkbn', '넷비게이터', 'netvigator']],
   ['expense', '건강', ['약', '약국', '병원', '클리닉', 'clinic', '의원', '진료', '진찰', '치과', 'dentist', '안과', '한의원', '검진', '건강검진', '물리치료',
@@ -523,7 +523,8 @@ KEYWORDS.push(
   ['income', '급여', ['paycheck', 'payday', '=pay', 'wage', 'wages', 'payroll']],
   ['expense', '헌금', ['offering', 'tithe', 'tithes', 'donation', 'church']],
   ['expense', '식비', ['breakfast', 'brunch', 'supper', 'meal', 'snack', 'snacks', 'groceries', 'grocery', 'supermarket', 'wellcome', 'parknshop', '=food', 'drink', '=tea', 'boba', 'beer', 'restaurant', 'takeaway', 'takeout', 'mcdonald', 'mcdonalds', 'kfc', 'sushi', 'ramen', 'noodles', 'rice', 'bakery', 'bread', 'water', 'juice', '7-11']],
-  ['expense', '교통', ['=bus', 'minibus', 'ferry', 'tram', '=mtr', 'train', 'octopus', 'transport', 'fare', 'parking', 'petrol', 'gas', 'flight', 'airport']],
+  ['expense', '교통', ['=bus', 'minibus', 'ferry', 'tram', '=mtr', 'train', 'octopus', 'transport', 'fare', 'parking', 'petrol', 'gas', 'flight', 'airport',
+    'subway', 'metro', 'underground', '=cab', 'lyft', 'commute', 'toll', 'tunnel', 'topup', 'top-up', 'shuttle', 'ride', 'kmb', 'citybus', '=lrt']],
   ['expense', '주거', ['rent', 'rental', 'landlord', 'mortgage']],
   ['expense', '공과금', ['electricity', 'electric', '=clp', 'phone', 'mobile', 'internet', 'wifi', 'broadband', 'utilities', 'utility', 'netflix', 'spotify', 'subscription', 'icloud']],
   ['expense', '건강', ['=gym', 'fitness', 'doctor', 'clinic', 'dentist', 'medicine', 'pharmacy', 'watsons', 'mannings', 'hospital', 'vitamin', 'vitamins', 'haircut', 'barber', 'salon']],
@@ -633,11 +634,20 @@ function englishNumbers(text) {
 // English filler around a memo is dropped: "coffee for 30" -> coffee, "spent 50 on lunch" -> lunch.
 const EN_FILLER = /(^|\s)(?:for|and|at|on|in|was|were|is|it|cost|costs|spent|paid|pay|bought|got|i|my|the|a|an|of|to|about|around)(?=\s|$)/gi;
 
+// Dictation spells codes many ways ("M.T.R.", "M T R", "엠티 알", "MTR역", "MTR12"); make each one word first.
+const SPEECH_FIX = [
+  [/\b[a-z](?:\.\s?[a-z]\b)+\.?/gi, m => m.replace(/[.\s]/g, '')],  // M.T.R. -> MTR
+  [/\b[a-z](?:\s[a-z]\b){2,}/gi, m => m.replace(/\s/g, '')],         // M T R -> MTR
+  [/엠\s*티\s*(?:알|아르|얼|r\b)|\bmt\s*(?:알|아르|얼)|\bmt\s?r\b|\bm\s?tr\b|\bempty\s?(?:are|r)\b|\bemptier\b/gi, 'MTR'],
+  [/([a-z]{2,})(?=[가-힣\d])/gi, '$1 '],                               // MTR역 -> MTR 역, MTR12 -> MTR 12 (a21, f45 stay)
+];
+const fixSpeech = s => SPEECH_FIX.reduce((t, [re, to]) => t.replace(re, to), String(s));
+
 // What was said ("어제 점심 사십오 점 오 커피 삼십" or "yesterday lunch forty five") -> date + items. Never saves anything itself.
 function parseSpeech(text, rows, today = todayStr()) {
   // Unit words only count right after a number, so "불고기" keeps its 불.
   const units = '불|달러|원|元|蚊|dollars?|bucks?|hkd';
-  let t = String(text).replace(/HK\$|HKD|\$/gi, ' ').replace(new RegExp(`([영공일이삼사오육칠팔구십백천만])(?:${units})(?=\\s|$)`, 'g'), '$1 ');
+  let t = fixSpeech(text).replace(/HK\$|HKD|\$/gi, ' ').replace(new RegExp(`([영공일이삼사오육칠팔구십백천만])(?:${units})(?=\\s|$)`, 'g'), '$1 ');
   t = ' ' + normalizeNumbers(englishNumbers(t)).replace(new RegExp(`(\\d)\\s*(?:${units})(?![a-z])`, 'gi'), '$1 ') + ' ';
   let date = today;
   for (const [w, n] of [['오늘', 0], ['어제', 1], ['그저께', 2], ['그제', 2], ['the day before yesterday', 2], ['day before yesterday', 2], ['yesterday', 1], ['today', 0], ['tonight', 0]]) {
@@ -1459,7 +1469,12 @@ function selfTest() {
   const T = '2026-12-21';
   const ps = (s, rows = []) => { const o = parseSpeech(s, rows, T); return [o.date, o.items.map(i => [i.memo, i.amount, i.type, i.category, i.unknown])]; };
   eq(ps('MTR 12'), [T, [['MTR', 12, 'expense', '교통', false]]], 'mtr');
-  eq(ps('엠티알 십이'), [T, [['엠티알', 12, 'expense', '교통', false]]], 'spoken mtr');
+  eq(ps('엠티알 십이'), [T, [['MTR', 12, 'expense', '교통', false]]], 'spoken mtr');
+  for (const said of ['M.T.R. 12', 'M T R 12', 'MTR12', 'mtr. 12', '엠티 알 12', 'MT 알 12', 'empty are 12', 'emptier twelve'])
+    eq(ps(said)[1][0].slice(1, 4), [12, 'expense', '교통'], 'mtr as dictated: ' + said);
+  eq(ps('MTR역 십이'), [T, [['MTR 역', 12, 'expense', '교통', false]]], 'mtr glued to 역');
+  eq(ps('a21 버스 40')[1][0][0], 'a21 버스', 'a21 stays one word');
+  eq(ps('subway 15')[1][0][3], '교통', 'en subway');
   eq(ps('어제 점심 사십오 점 오 커피 삼십'), ['2026-12-20', [['점심', 45.5, 'expense', '식비', false], ['커피', 30, 'expense', '식비', false]]], 'two items');
   eq(ps('월급 이만 오천'), [T, [['월급', 25000, 'income', '급여', false]]], 'salary');
   eq(ps('다이소에서 수납함 이백오십'), [T, [['다이소에서 수납함', 250, 'expense', '쇼핑', false]]], '다이소 is a shop, not a number');
@@ -1564,7 +1579,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.6.0';
+const APP_VERSION = '3.6.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 

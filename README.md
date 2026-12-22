@@ -119,3 +119,7 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 ## 3.6.0 (2026-12-22)
 - The backdrop no longer jumps on tab switches or month swipes: sliding content was widening the page past the screen for a moment (410–422 px on a 390 px screen), and iOS shifted the whole view. `html, body, main { overflow-x: clip }`.
 - English voice input: a "🌐 한국어 / English" switch under the mic (`localStorage.micLang`, `ko-KR` / `en-US`). The parser reads English number words (`englishNumbers`: "forty five point five", "a hundred and twenty", "25k"), "dollars/bucks/HKD", "today/yesterday/day before yesterday", and drops filler words ("spent 50 on haircut" -> haircut 50). English category words are appended to `KEYWORDS`. Covered by the self-check.
+
+## 3.6.1 (2026-12-22)
+- Voice: MTR is recognized however dictation spells it ("M.T.R.", "M T R", "MTR12", "MTR역", "엠티 알", "MT 알", "empty are"). `fixSpeech()` joins spelled-out codes and splits codes glued to a number or Korean word before parsing (single-letter codes like a21 and f45 stay whole).
+- More transport words (subway, metro, cab, toll, top-up, 탑업, 교통카드 …) and 일렉트릭 for HK Electric.
