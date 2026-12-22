@@ -51,7 +51,8 @@ main { max-width: 480px; margin: 0 auto; }
 .field { display: flex; align-items: center; gap: 6px; padding: 10px 12px; min-height: 46px; --b: var(--chip); }
 .lbl { display: block; font-size: 15px; opacity: .75; }
 .small { font-size: 14px; opacity: .7; }
-.gear { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: 12px; width: 44px; height: 44px; font-size: 24px; opacity: .85; z-index: 6;
+/* ⚙ belongs to the page (moves with it, also when the page is pulled past its edge) */
+.gear { position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: 12px; width: 44px; height: 44px; font-size: 24px; opacity: .85; z-index: 6;
   border-radius: 50%; background: #15110d99; }
 
 /* 복슬이 camp: the 입력 tab sits on the camp's ground colour with the dark palette */
@@ -206,8 +207,7 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 .daychart[hidden] { display: none; }
 /* sideways swipes change the month, so the browser may only scroll these vertically */
 body:is([data-view=cal], [data-view=sum]) :is(main, .camp) { touch-action: pan-y; }
-/* no rubber-band pull at the edges: the fixed ⚙ would stay put while the page stretched away from it */
-html, body { overscroll-behavior: none; }
+html, body { overscroll-behavior-x: none; }
 /* sliding content must never widen the page (on iPhone that shifts the whole view, backdrop included) */
 html, body, main { overflow-x: clip; }
 .taxin { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -2073,7 +2073,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.15.2';
+const APP_VERSION = '3.15.3';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
