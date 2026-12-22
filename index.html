@@ -175,6 +175,7 @@ body {
 .grp.unk { --bc: var(--bad); }
 .grp.unk code { font: 15px ui-monospace, Menlo, monospace; }
 .grp.unk .ask { font-size: 15px; color: var(--bad); }
+.unsent { color: var(--bad); opacity: 1; margin-top: 4px; }
 .says { min-height: 24px; font-size: 17px; opacity: .8; margin-bottom: 6px; }
 .typebox { display: flex; gap: 8px; margin-bottom: 8px; }
 .typebox .field { flex: 1; }
@@ -182,6 +183,8 @@ body {
 .items { list-style: none; padding: 0; margin: 0 0 10px; }
 .items li { padding: 8px 6px; margin-bottom: 8px; --b: var(--chip); }
 .items .what { font-size: 19px; }
+.items li { position: relative; }
+.items .drop { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; font-size: 18px; opacity: .6; }
 .items .amt { font: 30px/1.1 'East Sea Dokdo', cursive; }
 .items .amt input { font: inherit; width: 5ch; border-bottom: 2px dashed var(--line); }
 .items .ask { font-size: 15px; color: var(--bad); margin-top: 2px; }
@@ -704,7 +707,7 @@ function parseSpeech(text, rows, today = todayStr()) {
   });
   // Standalone numbers only, so "7-11" stays part of the memo; a number with a counter ("3잔", "7시") is not an amount.
   const COUNTERS = '잔|개|시|분|번|명|인분|병|캔|장|권|월|일|박|cups?|pcs|pieces?|bottles?|cans?';
-  const nums = [...t.matchAll(new RegExp(`(?<![\\w.-])\\d[\\d,]*(?:\\.\\d+)?(?![\\w.-])(?!\\s*(?:${COUNTERS})(?![a-z]))`, 'gi'))];
+  const nums = [...t.matchAll(new RegExp(`(?<![\\w.-])\\d[\\d,]*(?:\\.\\d+)?(?![\\w.-])(?!\\s*(?:${COUNTERS})(?![a-z가-힣]))`, 'gi'))];
   const clean = s => s.replace(/\s+/g, ' ').replace(/^[,.\s]+|[,.\s]+$/g, '').trim().replace(EN_FILLER, ' ').replace(/\s+/g, ' ').trim();
   const make = (memo, amount) => {
     const c = categorize(memo, rows);
@@ -721,7 +724,7 @@ function parseSpeech(text, rows, today = todayStr()) {
   });
   // Words after the last amount are another item still missing its amount ("점심 45 커피" -> 커피 얼마?)
   const tail = clean(t.slice(from));
-  if (tail && !/^(?:정도|쯤|요|이요|어치|짜리|씩|맞아|ok|okay)$/i.test(tail)) items.push(make(tail, 0));
+  if (tail) { const it = make(tail, 0); if (!it.unknown) items.push(it); }
   return { date, items };
 }
 
@@ -1636,6 +1639,20 @@ function selfTest() {
   eq(ps('오이 5')[1].map(i => i.slice(0, 2)), [['오이', 5]], '오이 is a cucumber, not 5·2');
   eq(ps('일 끝나고 맥주 오십'), [T, [['일 끝나고 맥주', 50, 'expense', '여가', false]]], '일 before a word is work, not 1');
   eq(ps('주차 일 점 오'), [T, [['주차', 1.5, 'expense', '교통', false]]], '일 before 점 is still a number');
+  // a word that merely starts with a counter syllable is the next item, not a counter (3.9.2)
+  eq(ps('밥 50 월세 8000')[1].map(i => [i[0], i[1], i[3]]),[['밥', 50, '식비'], ['월세', 8000, '주거']], 'counter syllable starting the next word: 월세');
+  eq(ps('커피 30 장보기 200')[1].map(i => i.slice(0, 2)), [['커피', 30], ['장보기', 200]], 'counter syllable: 장보기');
+  eq(ps('편의점 30 병원 200')[1].map(i => i.slice(0, 2)), [['편의점', 30], ['병원', 200]], 'counter syllable: 병원');
+  eq(ps('점심 50 일식')[1].map(i => i.slice(0, 2)), [['점심', 50]], 'counter syllable: 일식 after the amount');
+  eq(ps('택시 80 시내')[1].map(i => i.slice(0, 2)), [['택시', 80]], 'counter syllable: 시내 after the amount');
+  eq(ps('커피 3 잔 15')[1].map(i => i.slice(0, 2)), [['커피 3 잔', 15]], 'a counter after a space is still a counter');
+  // every word-bank word that starts with a counter syllable splits into its own item
+  const counterWords = KEYWORDS.flatMap(([, , ks]) => ks).map(k => k.replace(/^=/, ''))
+    .filter(k => k.length > 1 && /^(?:잔|개|시|분|번|명|인분|병|캔|장|권|월|일|박)/.test(k) && koNum(k) === null);
+  for (const k of counterWords) eq(ps(`커피 50 ${k} 30`)[1].map(i => i[1]), [50, 30], 'counter-syllable word splits: ' + k);
+  eq(ps('점심 45 끝')[1].map(i => i.slice(0, 2)), [['점심', 45]], 'an unknown word after the amount is dropped');
+  eq(ps('MTR 12 고마워')[1].map(i => i.slice(0, 2)), [['MTR', 12]], 'thanks after the amount is dropped');
+  eq(ps('lunch 50 thanks')[1].map(i => i.slice(0, 2)), [['lunch', 50]], 'en: thanks after the amount is dropped');
   eq(ps('커피 30 정도'), [T, [['커피', 30, 'expense', '식비', false]]], 'filler after the amount is not an item');
   const rr = parseReceipt('WELLCOME\nCOCA COLA NO SUGAR 2L 15.90\nMEMBER PRICE MILK 20.00\nDISCOVERY CHIPS 12.00\n菜 8.00\nWATER 1.5L 8.5\nTOTAL SAVINGS 3.00\nTOTAL 64.40');
   eq([rr.total, rr.lines.map(l => [l[0], l[1], l[2]])], [64.4, [['COCA COLA NO SUGAR 2L', 15.9, '식비'], ['MEMBER PRICE MILK', 20, '식비'], ['DISCOVERY CHIPS', 12, '식비'], ['菜', 8, null], ['WATER 1.5L', 8.5, '식비']]],
@@ -1758,7 +1775,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.9.1';
+const APP_VERSION = '3.9.2';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1801,7 +1818,8 @@ function addTx(tx) {
   if (!data.tx.some(x => x.id === tx.id)) data.tx.push(tx);
   setOutbox(outbox().filter(t => t.id !== tx.id).concat(tx));
   persist();
-  return flush();
+  // true when this entry reached the Sheet (another entry still waiting doesn't count against it)
+  return flush().then(() => !outbox().some(t => t.id === tx.id));
 }
 let flushing = null;
 function flush() {
@@ -1809,20 +1827,27 @@ function flush() {
   if (!flushing) flushing = sendOutbox().finally(() => { flushing = null; persist(); });
   return flushing;
 }
+let outboxError = localStorage.outboxError || '';   // why the last attempt failed ('' = only waiting for a connection)
 async function sendOutbox() {
   if (!localStorage.url) return false;
+  const tried = new Set();
+  let failed = '';
   // re-read each time: entries saved while this runs are sent in the same pass
-  for (let tx; (tx = outbox()[0]);) {
+  for (let tx; (tx = outbox().find(t => !tried.has(t.id)));) {
+    tried.add(tx.id);
     try { await api({ action: 'add', tx }); sentAt.set(tx.id, Date.now()); }
     catch (e) {
-      if (!/^(bad |missing id)/.test(e.message)) return false;   // offline or busy: keep it for later
-      data.tx = data.tx.filter(x => x.id !== tx.id); toast('저장 거절됨: ' + e.message);
+      if (e.network) { failed = ''; outboxError = localStorage.outboxError = ''; return false; }   // no connection: wait quietly
+      if (/^(bad |missing id)/.test(e.message)) { data.tx = data.tx.filter(x => x.id !== tx.id); toast('저장 거절됨: ' + e.message); }
+      else { failed = e.message; continue; }   // token, script or quota trouble: keep it, try the next one
     }
     setOutbox(outbox().filter(t => t.id !== tx.id));
   }
-  return true;
+  if (failed && failed !== outboxError) toast('못 보낸 기록이 있어: ' + failed);
+  outboxError = localStorage.outboxError = failed;
+  return !failed && !outbox().length;
 }
-const queuedNote = sent => sent ? '' : ' · 연결되면 보낼게';
+const queuedNote = sent => sent ? '' : outboxError ? ` · 못 보냄: ${outboxError}` : ' · 연결되면 보낼게';
 addEventListener('online', () => flush());
 function persist() { localStorage.cache = JSON.stringify(data); render(); }
 let refreshing = false;
@@ -1888,6 +1913,8 @@ function drawBuddy() {
   $('meter').innerHTML = budget
     ? `${STAGE_NAMES[s]} · 예산 HK$ ${fmt(budget)} 중 <b>HK$ ${fmt(spent)}</b> (${p}%)<div class="bar" style="--bar:${STAGE_BAR[s]}"><i style="width:${Math.min(100, p)}%"></i></div>`
     : `이번 달 HK$ ${fmt(spent)} 씀 · ⚙에서 한 달 예산을 정해줘`;
+  const waiting = outbox().length;
+  if (waiting) $('meter').insertAdjacentHTML('beforeend', `<div class="small unsent">⏳ 아직 시트에 안 간 기록 ${waiting}건 · ${esc(outboxError || '연결되면 보낼게')}</div>`);
 }
 // face/anim are kept for the callers' sake; 복슬이's face follows the budget stage.
 function warn(line) { setMood('worried', line, 'shock'); toast(line); }
@@ -1972,7 +1999,7 @@ function renderPending() {
   const its = pending.items;
   $('confirm').hidden = !its.length;
   const choices = [...CATS.expense.map(c => ['expense', ...c]), ...CATS.income.map(c => ['income', ...c])];
-  $('items').innerHTML = its.map((it, i) => `<li class="rough">
+  $('items').innerHTML = its.map((it, i) => `<li class="rough"><button class="drop" data-drop="${i}" aria-label="이 항목 빼기">✕</button>
       <div class="what">${ICON[it.category] || ''} ${esc(it.memo || it.category)}${pending.date !== todayStr() ? ` <span class="small">· ${pending.date.slice(5).replace('-', '/')}</span>` : ''}</div>
       <div class="amt">HK$ ${it.noAmount ? `<input inputmode="decimal" data-amt="${i}" placeholder="?" aria-label="금액">` : fmt(it.amount)}</div>
       ${it.noAmount ? '<div class="ask">얼마였어?</div>' : it.unknown ? `<div class="ask">"${esc(it.memo || '이거')}"는 뭐였어? 골라주면 다음부턴 알아서 할게</div>` : ''}
@@ -1980,6 +2007,8 @@ function renderPending() {
     </li>`).join('');
 }
 $('items').addEventListener('click', e => {
+  const x = e.target.closest('button[data-drop]');
+  if (x) { pending.items.splice(+x.dataset.drop, 1); renderPending(); if (!pending.items.length) $('says').textContent = ''; return; }
   const b = e.target.closest('button[data-c]'); if (!b) return;
   const it = pending.items[+b.dataset.i];
   Object.assign(it, { type: b.dataset.t, category: b.dataset.c, unknown: false });
