@@ -262,7 +262,7 @@ body {
   color: var(--on-btn); --b: var(--btn); --bc: var(--btn-line); --r: 50%; }
 .mic { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .mic::before { border-width: 3px; box-shadow: var(--glow); }
-.mic span { font-size: 34px; line-height: 1; filter: grayscale(1) sepia(.5) brightness(1.4); }
+.mic span { font-size: 34px; line-height: 1; }
 .mic small { font-size: 12px; margin-top: 2px; white-space: nowrap; letter-spacing: -.3px; }
 .mic.on { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.07); } }
@@ -281,7 +281,7 @@ body {
 /* the round button is taller than the 40px row; room below it so it isn't cut off where the page ends */
 .lowrow { padding-bottom: 16px; }
 .cam { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; --r: 50%; --b: var(--chip); }
-.cam span { font-size: 24px; line-height: 1; filter: grayscale(1) sepia(.5) brightness(1.4); }
+.cam span { font-size: 24px; line-height: 1; }
 .cam small { font-size: 12px; }
 #rc { margin: 6px 0 10px; }
 .scan { position: relative; width: 170px; margin: 4px auto 8px; transform: rotate(-2deg); box-shadow: 0 6px 18px #0008; overflow: hidden; line-height: 0; }
@@ -337,8 +337,16 @@ body {
 .amount .amt-mirror { position: absolute; visibility: hidden; white-space: pre; pointer-events: none; }
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .chips button { padding: 6px 0; min-height: 56px; font-size: 16px; line-height: 1.15; --b: var(--chip); }
-.chips button i, .mini i { font-style: normal; filter: grayscale(1) sepia(.6) contrast(1.2); }
+.chips button i, .mini i { font-style: normal; }
 .chips button i { display: block; font-size: 21px; }
+/* hand-drawn icons (see ICO) sit in the text like a glyph */
+.ico { width: 1.3em; height: 1.3em; vertical-align: -.32em; overflow: visible; }
+.chips button i .ico { width: 30px; height: 30px; }
+.gear .ico { width: 34px; height: 34px; vertical-align: middle; }
+#sum .qbtn .ico { width: 30px; height: 30px; vertical-align: middle; }
+.mic span .ico { width: 44px; height: 44px; }
+.cam span .ico { width: 30px; height: 30px; }
+nav button i .ico { width: 28px; height: 28px; vertical-align: middle; }
 .chips button.on { --b: var(--sel); --bc: var(--ink); color: var(--on-sel); }
 .row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 10px; }
 .row2 input[type=date] { width: 8.5em; }
@@ -443,11 +451,11 @@ nav { --pad: 6px; position: fixed; left: max(12px, calc(50% - 280px)); right: ma
   border: 2px solid var(--line); border-radius: 30px; box-shadow: 0 8px 24px #0008; z-index: 5; }
 nav button { flex: 1; position: relative; z-index: 1; min-height: 48px; font-size: 18px; opacity: .6;
   display: flex; align-items: center; justify-content: center; transition: opacity .3s, color .3s, scale .18s ease-out; }
-nav button i { font-style: normal; font-size: 21px; filter: grayscale(1) sepia(.6) contrast(1.2); }
+nav button i { font-style: normal; font-size: 21px; }
 nav button span { display: inline-block; overflow: hidden; white-space: nowrap; max-width: 0; opacity: 0;
   transition: max-width .3s cubic-bezier(.3, .9, .3, 1), opacity .25s, margin .3s; }
 nav button.on { opacity: 1; font-weight: 700; color: var(--on-sel); }
-nav button.on i { filter: grayscale(1) sepia(.6) contrast(1.2) brightness(.55); }
+
 nav button.on span { max-width: 3em; opacity: 1; margin-left: 5px; }
 nav .pill { position: absolute; left: var(--pad); top: 6px; height: 48px; width: calc((100% - 2 * var(--pad)) / 4);
   padding: 2px 6px; background: var(--sel); background-clip: content-box; border-radius: 24px; box-sizing: border-box;
@@ -473,8 +481,9 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 <body data-view="add">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+  <filter id="icoInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.9" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.6" seed="1" result="gr"/><feColorMatrix in="gr" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.8 1.75" result="ga"/><feComposite in="d" in2="ga" operator="in" result="ink"/><feMorphology in="d" operator="dilate" radius="1.8" result="fat"/><feFlood flood-color="#e9dcc0"/><feComposite in2="fat" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="ink"/></feMerge></filter>
 </svg>
-<button class="gear" id="gear" aria-label="설정">⚙</button>
+<button class="gear" id="gear" aria-label="설정" data-ico="설정"></button>
 
 <div class="camp"><svg id="camp" viewBox="0 170 390 844" preserveAspectRatio="xMidYMin meet" role="img" aria-label="복슬이의 캠프"></svg></div>
 <main>
@@ -488,7 +497,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <ul id="pendList"></ul>
     </div>
 
-    <button class="mic rough" id="mic"><span aria-hidden="true">🎙</span><small id="micLbl">꾹 누르고 말하기</small></button>
+    <button class="mic rough" id="mic"><span aria-hidden="true" data-ico="마이크"></span><small id="micLbl">꾹 누르고 말하기</small></button>
     <input type="file" id="camFile" accept="image/*" hidden>
     <button class="langchip rough" id="micLang"></button>
     <div class="says" id="says"></div>
@@ -505,8 +514,8 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
     <div id="favs" class="favs"></div>
     <div class="lowrow">
-      <button class="linkbtn" id="manualBtn">✎ 직접 입력</button>
-      <button class="cam rough" id="cam"><span aria-hidden="true">🧾</span><small>영수증</small></button>
+      <button class="linkbtn" id="manualBtn"><i data-ico="입력"></i> 직접 입력</button>
+      <button class="cam rough" id="cam"><span aria-hidden="true" data-ico="영수증"></span><small>영수증</small></button>
     </div>
 
     <div id="manual" hidden>
@@ -521,7 +530,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
         <label class="rough field"><input id="memo" placeholder="메모 (선택)" autocomplete="off"></label>
         <label class="rough field"><input id="date" type="date" aria-label="날짜"></label>
       </div>
-      <label class="favcheck" id="favRow"><input type="checkbox" id="asFav"> ☆ 즐겨찾기에도 추가</label>
+      <label class="favcheck" id="favRow"><input type="checkbox" id="asFav"> <i data-ico="즐겨찾기"></i> 즐겨찾기에도 추가</label>
       <div class="actions">
         <button id="save" class="rough btn">기록하기</button>
         <button id="del" class="rough btn ghost" hidden>삭제</button>
@@ -549,12 +558,12 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
   <section id="sum" class="view">
     <div class="month">
-      <button class="rough qbtn" id="qBtn" aria-label="검색">⌕</button>
+      <button class="rough qbtn" id="qBtn" aria-label="검색" data-ico="검색"></button>
       <button id="prev" aria-label="이전 달">◀</button>
       <h1 class="title" id="monthLabel"></h1>
       <button id="next" aria-label="다음 달">▶</button>
     </div>
-    <label class="rough field" id="qRow" hidden><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
+    <label class="rough field" id="qRow" hidden><span aria-hidden="true" data-ico="검색"></span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
     <p class="qtotal" id="qtotal"></p>
     <div class="rough totals card" id="sumTotals">
       <div><span class="lbl">수입</span><span class="big inc" id="tInc"></span></div>
@@ -590,7 +599,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
   <section id="set" class="view set">
     <h1 class="title">설정</h1>
-    <button class="linkbtn" id="back">← 돌아가기</button>
+    <button class="linkbtn" id="back"><i data-ico="돌아가기"></i> 돌아가기</button>
 
     <h2>예산 (모든 기기 공유)</h2>
     <span class="lbl">한 달 예산 HK$ · 복슬이 살림이 이걸 기준으로 바뀌어</span>
@@ -600,7 +609,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     <button class="rough btn" id="saveBudgets" style="font-size:28px">예산 저장</button>
 
     <h2>고정지출 · 즐겨찾기</h2>
-    <p>날짜를 정해두면 매달 그날 이후 앱을 처음 열 때 자동으로 기록돼.<br>즐겨찾기는 직접 입력에서 "☆ 즐겨찾기에도 추가"로 만들어.</p>
+    <p>날짜를 정해두면 매달 그날 이후 앱을 처음 열 때 자동으로 기록돼.<br>즐겨찾기는 직접 입력에서 "즐겨찾기에도 추가"로 만들어.</p>
     <ul class="favlist" id="favList"></ul>
 
     <h2>소리</h2>
@@ -612,7 +621,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
     <h2>밤 9시 알림</h2>
     <p>매일 밤 9시에 메일로 온 결제를 확인해서, 확인할 게 있으면 가계부 아이콘으로 알려줘.<br>아이폰은 홈 화면에 추가한 가계부 앱에서만 켤 수 있어.</p>
-    <button class="rough btn" id="pushOn" style="font-size:26px">🔔 알림 켜기</button>
+    <button class="rough btn" id="pushOn" style="font-size:26px"><i data-ico="알림"></i> 알림 켜기</button>
     <button class="linkbtn" id="pushTest">테스트 알림 보내기</button>
     <div class="status" id="pushStatus"></div>
 
@@ -631,20 +640,50 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
 <nav>
   <b class="pill" aria-hidden="true"></b>
-  <button data-view="add" aria-label="입력"><i>✏️</i><span>입력</span></button>
-  <button data-view="cal" aria-label="달력"><i>📅</i><span>달력</span></button>
-  <button data-view="sum" aria-label="요약"><i>📊</i><span>요약</span></button>
-  <button data-view="tax" aria-label="세금"><i>🧮</i><span>세금</span></button>
+  <button data-view="add" aria-label="입력"><i data-ico="입력"></i><span>입력</span></button>
+  <button data-view="cal" aria-label="달력"><i data-ico="달력"></i><span>달력</span></button>
+  <button data-view="sum" aria-label="요약"><i data-ico="요약"></i><span>요약</span></button>
+  <button data-view="tax" aria-label="세금"><i data-ico="세금"></i><span>세금</span></button>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script>
+// ---------- Icons: hand-drawn in 복슬이's crayon style (48x48), the same on every device ----------
+const ICO = {
+  '식비': '<path d="M25 9c8-3 16 3 15 11-1 7-8 11-14 9l-6 6c-2-2-4-4-6-6l6-6c-3-5-1-12 5-14z" fill="#c96a55" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 13c4-1 8 2 8 5" fill="none" stroke="#f0b09f" stroke-width="2.4" stroke-linecap="round"/><path d="M20 29l-8 8" stroke="#f3efe2" stroke-width="5" stroke-linecap="round"/><path d="M20 29l-8 8" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/><circle cx="10" cy="35" r="3.4" fill="#f3efe2" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="39" r="3.4" fill="#f3efe2" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '교통': '<rect x="10" y="8" width="28" height="28" rx="7" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="14" y="13" width="20" height="10" rx="2.5" fill="#f3efe2" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.5" cy="29" r="2.2" fill="#1e1e1e"/><circle cx="31.5" cy="29" r="2.2" fill="#1e1e1e"/><path d="M15 36l-3 5M33 36l3 5M19 8V5h10v3" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '쇼핑': '<path d="M17 17c0-8 14-8 14 0" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 17h30l-3 24H12z" fill="#7a8f5a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 17v4M34 17v4" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 30h16" fill="none" stroke="#93a873" stroke-width="3" stroke-linecap="round"/>',
+  '주거': '<path d="M24 7L6 39h36z" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 20l-7 19h14z" fill="#4e3420" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 7v-3M4 40h40" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 20v19" stroke="#c9a24a" stroke-width="1.6"/>',
+  '공과금': '<path d="M24 5c3 8 12 12 12 22a12 12 0 0 1-24 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 1-9 2-14z" fill="#e0814a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 24c2 4 6 6 6 10a6 6 0 0 1-12 0c0-3 3-5 6-10z" fill="#f6dc7a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>',
+  '건강': '<path d="M24 42V12" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 16c-9-1-13-8-12-12 8 0 12 5 12 12z" fill="#7a8f5a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 16c9-1 13-8 12-12-8 0-12 5-12 12z" fill="#93a873" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 30c-9-1-14-7-13-12 8 0 13 5 13 12z" fill="#93a873" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 30c9-1 14-7 13-12-8 0-13 5-13 12z" fill="#7a8f5a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '여가': '<path d="M8 16l16-8 16 8v18l-16 8-16-8z" fill="#f3efe2" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 16l16 8 16-8M24 24v18" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="24" cy="15.5" rx="2.4" ry="1.5" fill="#c96a55"/><circle cx="13" cy="25" r="1.8" fill="#1e1e1e"/><circle cx="19" cy="33" r="1.8" fill="#1e1e1e"/><circle cx="29" cy="28" r="1.8" fill="#1e1e1e"/><circle cx="35" cy="24" r="1.8" fill="#1e1e1e"/><circle cx="29" cy="36" r="1.8" fill="#1e1e1e"/><circle cx="35" cy="32" r="1.8" fill="#1e1e1e"/>',
+  '헌금': '<path d="M18 5h8v10h9v8h-9v20h-8V23H9v-8h9z" fill="#f3efe2" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="35" r="8" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 31v8" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>',
+  '기타': '<path d="M7 16l17-7 17 7v20l-17 7-17-7z" fill="#b98a55" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 16l17 7 17-7M24 23v20" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 12.5l17 7v7" fill="none" stroke="#f3efe2" stroke-width="3.2"/><path d="M15.5 12.5l17 7" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"/>',
+  '급여': '<path d="M17 15c-8 6-11 13-9 19 2 6 8 8 16 8s14-2 16-8c2-6-1-13-9-19z" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 15l-3-8c4 2 7 2 10-1 3 3 6 3 10 1l-3 8z" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h16" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"/><path d="M28 23c-1-2-8-2-8 1.5s8 2.5 8 6.5-7 3.5-8.5 1M24 20v17" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/>',
+  '입력': '<path d="M10 38l2-9 20-20c2-2 5-2 7 0s2 5 0 7L19 36z" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 29l7 7" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 38l2-9 7 7z" fill="#f3efe2" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 38l1-4 3 3z" fill="#1e1e1e"/><path d="M30 11l7 7" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '달력': '<rect x="7" y="10" width="34" height="31" rx="4" fill="#f3efe2" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 14a4 4 0 0 1 4-4h26a4 4 0 0 1 4 4v5H7z" fill="#c96a55" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 6v8M33 6v8" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g fill="#1e1e1e"><circle cx="15" cy="26" r="1.8"/><circle cx="24" cy="26" r="1.8"/><circle cx="33" cy="26" r="1.8"/><circle cx="15" cy="34" r="1.8"/><circle cx="24" cy="34" r="1.8"/></g><circle cx="33" cy="34" r="3.6" fill="none" stroke="#c96a55" stroke-width="2.4"/>',
+  '요약': '<circle cx="24" cy="24" r="17" fill="#7a8f5a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 7a17 17 0 0 1 14.7 25.5L24 24z" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M38.7 32.5A17 17 0 0 1 24 41V24z" fill="#c96a55" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="24" r="7" fill="#15110d" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '세금': '<rect x="6" y="8" width="36" height="32" rx="3" fill="none" stroke="#8a5a2b" stroke-width="5"/><rect x="6" y="8" width="36" height="32" rx="3" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 17h32M8 25h32M8 33h32" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/><g fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><circle cx="14" cy="17" r="3"/><circle cx="20" cy="17" r="3"/><circle cx="33" cy="17" r="3"/><circle cx="17" cy="25" r="3"/><circle cx="29" cy="25" r="3"/><circle cx="35" cy="25" r="3"/><circle cx="14" cy="33" r="3"/><circle cx="26" cy="33" r="3"/></g>',
+  '마이크': '<rect x="16" y="5" width="16" height="25" rx="8" fill="#f3efe2" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 14h16M16 20h16M24 5v25" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"/><path d="M11 22c0 8 6 13 13 13s13-5 13-13M24 35v7M17 43h14" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '영수증': '<path d="M11 5h26v36l-3.3-3-3.2 3-3.3-3-3.2 3-3.3-3-3.2 3-3.3-3-3.2 3z" fill="#fbfaf4" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 13h16M16 19h12M16 25h16M16 31h9" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/><path d="M28 31h4" fill="none" stroke="#c96a55" stroke-width="2.6" stroke-linecap="round"/>',
+  '언어': '<circle cx="24" cy="24" r="17" fill="#5a7f8f" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 7c-6 5-6 29 0 34M24 7c6 5 6 29 0 34M7 24h34M10 15h28M10 33h28" fill="none" stroke="#f3efe2" stroke-width="2"/><circle cx="24" cy="24" r="17" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '설정': '<path d="M21 5h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2z" fill="#b8b8b8" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="24" r="6" fill="#15110d" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '알림': '<path d="M12 33c3-3 3-6 3-12a9 9 0 0 1 18 0c0 6 0 9 3 12z" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 34h30" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 37a4 4 0 0 0 8 0" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 6v3" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '메일': '<path d="M8 20a8 8 0 0 1 16 0v14H8z" fill="#9a4a3a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 12h16a8 8 0 0 1 8 8v14H24" fill="#c96a55" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 22h12" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M32 34v9" fill="none" stroke="#8a5a2b" stroke-width="4"/><path d="M32 34v9" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"/><path d="M34 20V9l6 3-6 3" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>',
+  '대기': '<path d="M12 6h24M12 42h24" fill="none" stroke="#8a5a2b" stroke-width="4.6" stroke-linecap="round"/><path d="M12 6h24M12 42h24" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"/><path d="M15 8c0 8 9 11 9 16s-9 8-9 16h18c0-8-9-11-9-16s9-8 9-16z" fill="#fbfaf4" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 37c2-4 8-4 10 0z M20 13h8c-1 3-3 4-4 5-1-1-3-2-4-5z" fill="#c9a24a"/>',
+  '검색': '<path d="M28 28l12 12" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M28 28l12 12" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/><circle cx="20" cy="20" r="12" fill="#cfe3ea" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 16c1-3 4-5 7-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+  '즐겨찾기': '<path d="M24 5l5.6 12 13 1.5-9.6 9 2.6 13L24 34l-11.6 6.5 2.6-13-9.6-9 13-1.5z" fill="#c9a24a" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  '돌아가기': '<path d="M20 12L8 24l12 12" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"/><path d="M8 24h24c5 0 8 3 8 8" fill="none" stroke="#1e1e1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"/>',
+};
+const ico = name => `<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><g filter="url(#icoInk)">${ICO[name] || ''}</g></svg>`;
+
 // ---------- Categories and keyword table ----------
 const CATS = {
-  expense: [['식비', '🍖'], ['교통', '🐎'], ['쇼핑', '🎒'], ['주거', '🏕'], ['공과금', '🔥'], ['건강', '🌿'], ['여가', '🎲'], ['헌금', '🕊'], ['기타', '📦']],
-  income: [['급여', '💰'], ['기타', '📦']],
+  expense: ['식비', '교통', '쇼핑', '주거', '공과금', '건강', '여가', '헌금', '기타'].map(c => [c, ico(c)]),
+  income: [['급여', ico('급여')], ['기타', ico('기타')]],
 };
 const ICON = Object.fromEntries([...CATS.expense, ...CATS.income]);
+document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = ico(el.dataset.ico); });
 // Word bank for a Hong Kong resident starting office work (user-approved, 2026-12-21).
 // First match wins, so the order of the groups matters (주거 before 공과금 catches 가스레인지, etc.).
 // Whole-word only: one-letter words, ASCII codes of 3 letters or fewer, and words marked with '='.
@@ -1039,7 +1078,7 @@ function buddyTip({ cur, cmp, budget, plan, proj, groups }) {
   if (up) return { text: `${up[0]}${(up[0].charCodeAt(up[0].length - 1) - 0xAC00) % 28 ? '이' : '가'} 지난달 이맘때보다 +${up[1]}% 빨라!`, mood: 'surprised' };
   if (groups[0] && groups[0].total / cur.expense >= .4) return { text: `이번 달은 ${groups[0].label}에 제일 많이 썼어`, mood: 'curious' };
   if (plan && plan.left > 0) return { text: `잘 하고 있어! 하루 HK$ ${fmt(plan.perDay)} 안쪽이면 돼`, mood: 'happy' };
-  return { text: budget ? '이번 달 흐름이야!' : '⚙에서 예산을 정하면 예산선도 그려줄게!', mood: 'explain' };
+  return { text: budget ? '이번 달 흐름이야!' : '설정에서 예산을 정하면 예산선도 그려줄게!', mood: 'explain' };
 }
 // Money spent so far this month, added up day by day (index 0 = before day 1).
 function cumByDay(rows, month, upto) {
@@ -2043,7 +2082,7 @@ function selfTest() {
     eq([buddyTip({ ...base, cur: { ...base.cur, expense: 1600 } }), buddyTip({ ...base, proj: 1700 }), buddyTip({ ...base, cmp: { byCat: { 식비: 45, 기타: null } } }), buddyTip({ ...base, cur: { expense: 300, byCat: { 교통: 200 } }, cmp: { byCat: { 교통: 50 } } }),
         buddyTip({ ...base, groups: [{ label: '저녁', total: 150 }] }), buddyTip(base), buddyTip({ ...base, cur: { expense: 0, byCat: {} } }), buddyTip({ ...base, budget: 0, plan: null })].map(t => t.mood + ' ' + t.text),
       ['panic 예산 넘었어… 이번 달은 지갑 닫자!', 'worried 지금처럼 쓰면 월말에 예산을 HK$ 200 넘어!', 'surprised 식비가 지난달 이맘때보다 +45% 빨라!', 'surprised 교통이 지난달 이맘때보다 +50% 빨라!',
-        'curious 이번 달은 저녁에 제일 많이 썼어', 'happy 잘 하고 있어! 하루 HK$ 120 안쪽이면 돼', 'sleepy 기록하면 여기 그려줄게!', 'explain ⚙에서 예산을 정하면 예산선도 그려줄게!'],
+        'curious 이번 달은 저녁에 제일 많이 썼어', 'happy 잘 하고 있어! 하루 HK$ 120 안쪽이면 돼', 'sleepy 기록하면 여기 그려줄게!', 'explain 설정에서 예산을 정하면 예산선도 그려줄게!'],
       '복슬이 tip picks the most urgent thing to say');
   }
   eq(cumByDay([{ type: 'expense', date: '2026-12-02', amount: 10 }, { type: 'expense', date: '2026-12-04', amount: 5.5 }, { type: 'income', date: '2026-12-03', amount: 99 },
@@ -2073,7 +2112,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.15.5';
+const APP_VERSION = '3.16.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2212,16 +2251,16 @@ function drawBuddy() {
   try { Camp.setStage(s); } catch (e) { reportError('camp: ' + e.message + ' ' + String(e.stack || '').slice(0, 120)); }
   $('meter').innerHTML = budget
     ? `${STAGE_NAMES[s]} · 예산 HK$ ${fmt(budget)} 중 <b>HK$ ${fmt(spent)}</b> (${p}%)<div class="bar" style="--bar:${STAGE_BAR[s]}"><i style="width:${Math.min(100, p)}%"></i></div>`
-    : `이번 달 HK$ ${fmt(spent)} 씀 · ⚙에서 한 달 예산을 정해줘`;
+    : `이번 달 HK$ ${fmt(spent)} 씀 · 설정에서 한 달 예산을 정해줘`;
   const waiting = outbox().length;
-  if (waiting) $('meter').insertAdjacentHTML('beforeend', `<div class="small unsent">⏳ 아직 시트에 안 간 기록 ${waiting}건 · ${esc(outboxError || '연결되면 보낼게')}</div>`);
+  if (waiting) $('meter').insertAdjacentHTML('beforeend', `<div class="small unsent">${ico('대기')} 아직 시트에 안 간 기록 ${waiting}건 · ${esc(outboxError || '연결되면 보낼게')}</div>`);
 }
 // face/anim are kept for the callers' sake; 복슬이's face follows the budget stage.
 function warn(line) { setMood('worried', line, 'shock'); toast(line); }
 function setMood(face, line, anim = 'happy', ms = 2400, pose) { Camp.react(line, ms, pose || (face === 'worried' || face === 'panic' ? 'wipe' : null)); }
 function greet() {
   const { budget, idle } = buddyState(), waiting = (data.pending || []).length;
-  const line = waiting ? `메일로 온 결제 ${waiting}건, 뭐였는지 알려줘!` : !budget ? '⚙에서 한 달 예산을 정해줘!'
+  const line = waiting ? `메일로 온 결제 ${waiting}건, 뭐였는지 알려줘!` : !budget ? '설정에서 한 달 예산을 정해줘!'
     : idle >= 3 ? rot('fading') : idle >= 1 ? rot('bored') : '어서 와! 오늘은 뭐 썼어?';
   setMood('happy', line, '', 3200, 'wave');
 }
@@ -2246,7 +2285,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, pending = { date: todayStr(), items: [] };
 // Which language the mic listens for (Korean or English); remembered on this device.
 const micLang = () => localStorage.micLang === 'en-US' ? 'en-US' : 'ko-KR';
-function showMicLang() { $('micLang').textContent = micLang() === 'en-US' ? '🌐 English' : '🌐 한국어'; }
+function showMicLang() { $('micLang').innerHTML = ico('언어') + (micLang() === 'en-US' ? ' English' : ' 한국어'); }
 function startListening() {
   if (!SR) {
     $('typebox').hidden = false; $('typed').focus();
@@ -2576,7 +2615,7 @@ function renderMailPending() {
   $('pend').hidden = !ps.length;
   if (!ps.length) return;
   const open = $('pend').classList.contains('open');
-  $('pendTitle').textContent = `📬 확인할 결제 ${ps.length}건 ${open ? '▾' : '▸'}`;
+  $('pendTitle').innerHTML = `${ico('메일')} 확인할 결제 ${ps.length}건 ${open ? '▾' : '▸'}`;
   $('pendTitle').setAttribute('aria-expanded', open);
   const choices = [...CATS.expense.map(c => ['expense', ...c]), ...CATS.income.map(c => ['income', ...c])];
   $('pendList').innerHTML = ps.map(p => {
@@ -2762,7 +2801,7 @@ $('mic').onclick = e => { if (e.detail) return; rec ? rec.stop() : startListenin
 // ponytail: learned receipt lines live on this device only; move them into the Sheet if two devices scan receipts.
 let rcp = null;
 const rcLearned = () => { try { return JSON.parse(localStorage.rcLearn || '{}'); } catch { return {}; } };
-$('cam').onclick = () => { if (!localStorage.url) return setMood('worried', '⚙에서 먼저 연결해줘!', 'shock'); $('camFile').click(); };
+$('cam').onclick = () => { if (!localStorage.url) return setMood('worried', '설정에서 먼저 연결해줘!', 'shock'); $('camFile').click(); };
 $('camFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   rcp = null; $('confirm').hidden = true; $('says').textContent = '';
@@ -2808,7 +2847,7 @@ function renderReceipt() {
     : ok ? `<div class="rcheck ok">✓ 영수증 합계 HK$ ${fmt(total)} 와 맞아</div>`
     : `<div class="rcheck bad">⚠ 영수증 합계 ${fmt(total)} ≠ 읽은 합계 ${fmt(read)} · 빠진 줄이 있을 수 있어</div>`;
   $('rc').hidden = false;
-  $('rc').innerHTML = `<div class="rhead">🧾 ${esc(shop || '영수증')} <span class="small">${lines.filter(l => l[2] !== 'disc').length}개 품목</span></div>
+  $('rc').innerHTML = `<div class="rhead">${ico('영수증')} ${esc(shop || '영수증')} <span class="small">${lines.filter(l => l[2] !== 'disc').length}개 품목</span></div>
     ${check}${unkHTML}${grpHTML}${discHTML}
     <button class="rough btn" id="rcSave" ${unk.length || !groups.length ? 'disabled' : ''}>${unk.length ? `${unk.length}개만 골라줘` : `${groups.length}건으로 기록하기`}</button>
     <button class="linkbtn" id="rcRetake">다시 찍기</button> <button class="linkbtn" id="rcCancel">취소</button>`;

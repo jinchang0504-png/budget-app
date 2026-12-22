@@ -190,3 +190,4 @@ An outside review (Opus 5.5, read-only, report kept locally as REVIEW-3.8.3.md) 
 - 3.15.3: the rubber-band pull is back (3.15.1 undone); instead ⚙ is positioned on the page (`absolute`), so it moves with the month row when the page is pulled or scrolled.
 - 3.15.4: fewer symbols around 복슬이: only the ones on the right of its head stay (the left-side !!, …, !, ?, wave are gone).
 - 3.15.5: the four flowers around a happy 복슬이 are back.
+- 3.16.0: every emoji icon is replaced by a hand-drawn icon in 복슬이's crayon style (thick black line, camp colours, a light sticker edge so it reads on the dark camp; `ICO` + `ico()`, filter `#icoInk`). Categories (헌금 = cross + coin, 교통 = tram/bus, 쇼핑 = paper bag), the tab bar, mic, receipt, language, settings, bell, mailbox, hourglass, search, star and back arrow. They look the same on every device. Static buttons get theirs from `data-ico` at start; speech lines say 설정 instead of ⚙.
