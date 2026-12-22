@@ -40,7 +40,14 @@ The approved plan was kept outside the repo.
 - Look: "Don't Starve Together" mood, hand-drawn borders. Parchment in light mode, campfire night in dark mode, following the device setting.
 - API is POST-only (`action: list/add/update/delete/favAdd/favDelete`), so the token never sits in a URL.
 
-## Status and next steps (2026-12-21)
+## Status and next steps (updated 2026-12-22)
+- Current: v3.9.3 live (tags v3.8.3, v3.9.1, v3.9.2 mark the review milestones). Apps Script is version 11 of the same deployment. Self-check `index.html?test` passes.
+- Two outside reviews (Opus 5.5, read-only): v3.8.3 scored 6.1/10, v3.9.1 scored 7.0/10. Their reports (REVIEW-3.8.3.md, REVIEW-3.9.1.md) and the decision list (ISSUES-personal.md) are kept locally, untracked, because they quote personal details.
+- Decided not to do: offline edits and deletes (always on Wi-Fi), rotating the token (single user).
+- Waiting: receipts (C2 / N2 / N9) — collect real receipts that read wrong, then fix from those. When automatic monthly entries start being used, also queue the skip and dismiss calls in the outbox (N8).
+- Not verified on the real iPhone: English and hold-to-talk voice, sound volume during recording, background silence, tab-switch smoothness.
+
+### Earlier status (2026-12-21)
 - Built: index.html, sw.js, manifest.webmanifest, icons, Code.gs. The self-check passes (open `index.html?test`; the tab title shows TEST OK). Checked by screenshot in light and dark mode.
 - Published (user approved): public repo https://github.com/jinchang0504-png/budget-app, live at https://jinchang0504-png.github.io/budget-app/. Commits use the GitHub noreply email (repo-local git config), so the real email stays out of the public history.
 - To update the live app: commit and push to `main`. Pages redeploys by itself, and devices pick up the new version on the next launch after that.
