@@ -78,7 +78,9 @@ body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax
 #cal .daypanel { flex: 0 1 auto; min-height: 96px; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 6px; }
 #cal .daypanel .list { flex: 1 1 auto; min-height: 0; max-height: none; }
 #cal .cal { margin-bottom: 4px; }
-#sum #list { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0; }
+/* 요약 scrolls as one page (cards of any height), unlike 달력 */
+body[data-view=sum] main #sum { overflow-y: auto; overscroll-behavior: contain; }
+#sum #list { margin: 0; }
 #sum .qtotal:empty { display: none; }
 /* every block of the summary is its own card with a clear border */
 #sum .card { --b: var(--chip); --bc: var(--ink); margin: 0 0 12px; padding: 10px 12px; }
@@ -94,6 +96,10 @@ body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax
 #sumChart .donut::after { inset: 31px; }
 #sum .legend li { cursor: pointer; padding: 6px 2px; border-bottom: 2px dashed color-mix(in srgb, var(--line) 45%, transparent); }
 #sum .legend li:last-child { border-bottom: 0; }
+#sum .legend { max-height: none; overflow: visible; }
+#sum .legend li { white-space: nowrap; font-size: 16px; padding: 5px 2px; }
+#sum .legend .pct { display: inline; font-size: 13px; }
+#sum .legend .more { opacity: .75; font-size: 15px; }
 #sum .tip { font-size: 17px; }
 #sum .lh { font-size: 14px; opacity: .65; padding: 12px 2px 4px; }
 /* bar charts: plain flex bars; the dashed line is the fair daily amount or the budget */
@@ -1979,7 +1985,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.13.1';
+const APP_VERSION = '3.13.2';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2394,6 +2400,7 @@ async function runAutos() {
 }
 
 // --- Summary ---
+let legendOpen = false;   // 요약 legend shows every category
 function renderSum() {
   const [y, m] = month.split('-');
   $('monthLabel').textContent = `${y}년 ${Number(m)}월`;
@@ -2408,13 +2415,16 @@ function renderSum() {
 
   const cats = Object.entries(cur.byCat).sort((a, b) => b[1] - a[1]);
   $('donut').style.background = donutFill(cur.byCat, c => `var(--c${cats.findIndex(x => x[0] === c) % 9})`);
-  $('legend').innerHTML = cats.map(([c, v], i) => {
+  // one line per category; past the top 4 the rest fold into "그 외" so the card keeps its size
+  const shown = legendOpen || cats.length <= 5 ? cats : cats.slice(0, 4), rest = cats.slice(shown.length);
+  $('legend').innerHTML = shown.map(([c, v], i) => {
     const d = cmp.byCat[c], share = v / cur.expense, b = Number(data.config['cat:' + c]) || 0;
     const budgetLine = b ? `<small class="${v > b ? 'over' : ''}">${fmt(v)} / ${fmt(b)} · ${catBudgetText(v, b)}</small>`
       + `<div class="bar" style="--bar:${v > b ? 'var(--bad)' : `var(--c${i % 9})`}"><i style="width:${Math.min(100, v / b * 100)}%"></i></div>` : '';
-    return `<li data-q="${esc(c)}"><span class="sw" style="background:var(--c${i % 9})"></span>${ICON[c] || ''} ${esc(c)} · <b>${fmt(v)}</b>`
-      + `<small>${share < 0.01 ? '<1' : Math.round(share * 100)}%${d === null ? '' : ` · 지난달 ${sign(d)}`}</small>${budgetLine}</li>`;
-  }).join('');
+    return `<li data-q="${esc(c)}"><span class="sw" style="background:var(--c${i % 9})"></span>${ICON[c] || ''} ${esc(c)} <b>${fmt(v)}</b>`
+      + ` <small class="pct">${share < 0.01 ? '<1' : Math.round(share * 100)}%${d === null ? '' : ` ${d > 0 ? '▲' : '▼'}${Math.abs(d)}%`}</small>${budgetLine}</li>`;
+  }).join('') + (rest.length ? `<li class="more" data-more>그 외 ${rest.length}개 <b>${fmt(round2(rest.reduce((t, [, v]) => t + v, 0)))}</b> ▾</li>`
+    : legendOpen && cats.length > 5 ? '<li class="more" data-more>접기 ▴</li>' : '');
 
   const q = $('q').value.trim();
   let list = cur.rows;
@@ -2811,10 +2821,13 @@ $('list').addEventListener('click', e => {
 // search lives behind ⌕; open with a query (a legend row) or empty, close clears it
 function openSearch(q) {
   $('qRow').hidden = false; if (q !== undefined) $('q').value = q;
-  renderSum(); $('list').scrollTop = 0; if (q === undefined) $('q').focus();
+  renderSum(); $('sum').scrollTop = 0; if (q === undefined) $('q').focus();
 }
 $('qBtn').onclick = () => { if ($('qRow').hidden) openSearch(); else { $('qRow').hidden = true; $('q').value = ''; renderSum(); } };
-$('legend').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) openSearch(b.dataset.q); });
+$('legend').addEventListener('click', e => {
+  if (e.target.closest('[data-more]')) { legendOpen = !legendOpen; renderSum(); return; }
+  const b = e.target.closest('[data-q]'); if (b) openSearch(b.dataset.q);
+});
 $('test').onclick = async () => {
   const old = { url: localStorage.url, token: localStorage.token };
   localStorage.url = $('url').value.trim(); localStorage.token = $('token').value.trim();
