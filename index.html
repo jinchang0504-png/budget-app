@@ -99,13 +99,14 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 #sum .card, #sum .totals, #sumChart { margin: 0 0 var(--gap); }
 #sum .totals { margin-bottom: 12px; }
 #sumChart { margin: 0 0 12px; padding: 12px 10px; }
-#sumChart .donut { width: 132px; height: 132px; }
-#sumChart .donut::after { inset: 31px; }
+/* the donut gives way on narrow phones; if the legend still doesn't fit, it goes under the donut */
+#sumChart { flex-wrap: wrap; row-gap: 12px; }
+#sumChart .donut { width: clamp(100px, 30vw, 132px); height: clamp(100px, 30vw, 132px); }
+#sumChart .donut::after { inset: 24%; }
 #sum .legend li { cursor: pointer; padding: 6px 2px; border-bottom: 2px dashed color-mix(in srgb, var(--line) 45%, transparent); }
 #sum .legend li:last-child { border-bottom: 0; }
 #sum .legend { max-height: none; overflow: visible; }
 #sum .legend li { white-space: nowrap; font-size: 16px; padding: 5px 2px; }
-#sum .legend .pct { display: inline; font-size: 13px; }
 #sum .legend .more { opacity: .75; font-size: 15px; }
 #sum .lh { font-size: 14px; opacity: .65; padding: 12px 2px 4px; }
 /* bar charts: plain flex bars; the dashed line is the fair daily amount or the budget */
@@ -203,7 +204,6 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 .chart.daychart .donut::after { inset: 17px; }
 .chart.daychart .legend { max-height: 90px; }
 .daychart .legend li { padding: 1px 0; font-size: 16px; }
-.daychart .legend small { display: inline; }
 .daychart[hidden] { display: none; }
 /* sideways swipes change the month, so the browser may only scroll these vertically */
 body:is([data-view=cal], [data-view=sum]) :is(main, .camp) { touch-action: pan-y; }
@@ -263,7 +263,7 @@ body {
 .mic { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .mic::before { border-width: 3px; box-shadow: var(--glow); }
 .mic span { font-size: 34px; line-height: 1; }
-.mic small { font-size: 12px; margin-top: 2px; white-space: nowrap; letter-spacing: -.3px; }
+.mic small { font-size: 15px; line-height: 1.1; margin-top: 3px; font-weight: 700; text-align: center; }
 .mic.on { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.07); } }
 .langchip { display: block; margin: 0 auto 4px; padding: 1px 14px; min-height: 40px; font-size: 14px; --b: var(--chip); --r: 12px 6px 10px 7px; }
@@ -344,7 +344,7 @@ body {
 .chips button i .ico { width: 30px; height: 30px; }
 .gear .ico { width: 34px; height: 34px; vertical-align: middle; }
 #sum .qbtn .ico { width: 30px; height: 30px; vertical-align: middle; }
-.mic span .ico { width: 44px; height: 44px; }
+.mic span .ico { width: 34px; height: 34px; }
 .cam span .ico { width: 30px; height: 30px; }
 nav button i .ico { width: 28px; height: 28px; vertical-align: middle; }
 .chips button.on { --b: var(--sel); --bc: var(--ink); color: var(--on-sel); }
@@ -375,7 +375,15 @@ nav button i .ico { width: 28px; height: 28px; vertical-align: middle; }
 .donut::after { content: ""; position: absolute; inset: 36px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); }
 .legend, .list, .favlist { list-style: none; padding: 0; margin: 0 0 12px; }
 .legend li { padding: 4px 0; font-size: 17px; }
-.legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; }
+.legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+/* legend = a table: every row shares the same five columns, so icons, names, amounts and % line up */
+.legend:has(.amt) { display: grid; grid-template-columns: 11px 26px auto auto auto; column-gap: 7px; align-content: center; }
+.legend:has(.amt) li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; white-space: nowrap; }
+.legend .ci .ico { width: 26px; height: 26px; vertical-align: middle; }
+.legend .amt { justify-self: end; font-variant-numeric: tabular-nums; }
+.legend .pct { justify-self: start; display: inline; font-size: 13px; opacity: .75; }
+.legend .bl { grid-column: 2 / -1; }
+.legend:has(.amt) li.more { display: block; grid-column: 1 / -1; text-align: center; }
 .legend small { display: block; opacity: .75; font-size: 14px; }
 .legend .over { color: var(--bad); opacity: 1; }
 .legend .bar { width: 140px; height: 6px; margin-top: 2px; }
@@ -497,7 +505,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <ul id="pendList"></ul>
     </div>
 
-    <button class="mic rough" id="mic"><span aria-hidden="true" data-ico="마이크"></span><small id="micLbl">꾹 누르고 말하기</small></button>
+    <button class="mic rough" id="mic"><span aria-hidden="true" data-ico="마이크"></span><small id="micLbl">꾹 누르고<br>말하기</small></button>
     <input type="file" id="camFile" accept="image/*" hidden>
     <button class="langchip rough" id="micLang"></button>
     <div class="says" id="says"></div>
@@ -2112,7 +2120,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.16.0';
+const APP_VERSION = '3.16.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2304,7 +2312,7 @@ function startListening() {
   rec.onerror = e => { if (e.error === 'not-allowed') toast('마이크 권한을 허용해줘'); };
   rec.onend = () => {
     const tap = rec && rec.tap; rec = null; Sound.hush(false);
-    $('mic').classList.remove('on'); $('micLbl').textContent = '꾹 누르고 말하기';
+    $('mic').classList.remove('on'); $('micLbl').innerHTML = '꾹 누르고<br>말하기';
     // Letting go can end the recognition before the last words are marked final; use what was heard.
     const said = (final + ' ' + interim).trim();
     if (tap) { $('says').textContent = ''; setMood('normal', '버튼을 꾹 누른 채로 말하고, 다 말하면 떼줘!', '', 3500, 'wave'); }
@@ -2313,7 +2321,7 @@ function startListening() {
   };
   Sound.hush(true);
   rec.start();
-  $('mic').classList.add('on'); $('micLbl').textContent = '듣는 중… (떼면 끝)'; $('says').textContent = '';
+  $('mic').classList.add('on'); $('micLbl').innerHTML = '듣는 중…<br>떼면 끝'; $('says').textContent = '';
   setMood('normal', '듣고 있어…', '', 8000, 'listen');
 }
 // Hold to talk: press starts listening, letting go stops it. A quick tap just explains how.
@@ -2527,7 +2535,10 @@ async function runAutos() {
 }
 
 // --- Summary ---
-let legendOpen = false;   // 요약 legend shows every category
+let legendOpen = false;
+// One legend row as five columns (swatch, icon, name, amount, share); anything extra spans the row below.
+const legRow = (color, c, v, pct, extra = '', attrs = '') => `<li${attrs}><span class="sw" style="background:${color}"></span><span class="ci">${ICON[c] || ''}</span>`
+  + `<span class="cn">${esc(c)}</span><b class="amt">${fmt(v)}</b><small class="pct">${pct}</small>${extra ? `<div class="bl">${extra}</div>` : ''}</li>`;   // 요약 legend shows every category
 function renderSum() {
   const [y, m] = month.split('-');
   $('monthLabel').textContent = `${y}년 ${Number(m)}월`;
@@ -2548,8 +2559,7 @@ function renderSum() {
     const d = cmp.byCat[c], share = v / cur.expense, b = Number(data.config['cat:' + c]) || 0;
     const budgetLine = b ? `<small class="${v > b ? 'over' : ''}">${fmt(v)} / ${fmt(b)} · ${catBudgetText(v, b)}</small>`
       + `<div class="bar" style="--bar:${v > b ? 'var(--bad)' : `var(--c${i % 9})`}"><i style="width:${Math.min(100, v / b * 100)}%"></i></div>` : '';
-    return `<li data-q="${esc(c)}"><span class="sw" style="background:var(--c${i % 9})"></span>${ICON[c] || ''} ${esc(c)} <b>${fmt(v)}</b>`
-      + ` <small class="pct">${share < 0.01 ? '<1' : Math.round(share * 100)}%${d === null ? '' : ` ${d > 0 ? '▲' : '▼'}${Math.abs(d)}%`}</small>${budgetLine}</li>`;
+    return legRow(`var(--c${i % 9})`, c, v, `${share < 0.01 ? '<1' : Math.round(share * 100)}%${d === null ? '' : ` ${d > 0 ? '▲' : '▼'}${Math.abs(d)}%`}`, budgetLine, ` data-q="${esc(c)}"`);
   }).join('') + (rest.length ? `<li class="more" data-more>그 외 ${rest.length}개 <b>${fmt(round2(rest.reduce((t, [, v]) => t + v, 0)))}</b> ▾</li>`
     : legendOpen && cats.length > 5 ? '<li class="more" data-more>접기 ▴</li>' : '');
 
@@ -2773,7 +2783,7 @@ function renderDay() {
   $('dayChart').hidden = !exp;
   $('dayDonut').style.background = donutFill(byCat, color);
   $('dayLegend').innerHTML = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) =>
-    `<li><span class="sw" style="background:${color(c)}"></span>${ICON[c] || ''} ${esc(c)} · <b>${fmt(v)}</b> <small>${Math.round(v / exp * 100)}%</small></li>`).join('');
+    legRow(color(c), c, v, `${Math.round(v / exp * 100)}%`)).join('');
   $('dayList').innerHTML = r.length ? r.map(x =>
     `<li><button data-id="${esc(x.id)}">${ICON[x.category] || ''} ${esc(String(x.memo || x.category).replace(/ \(1\)$/, ''))} · `
     + `<span class="${x.type === 'income' ? 'inc' : 'exp'}">${x.type === 'income' ? '+' : '-'}${fmt(x.amount)}</span>`
