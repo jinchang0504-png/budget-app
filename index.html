@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#15110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="가계부">
+<meta name="apple-mobile-web-app-title" content="먼지장부">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet" crossorigin>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'">
-<title>가계부</title>
+<title>먼지장부</title>
 <style>
 /* One dark campfire palette on every device (the camp scene is always behind the content). */
 :root {
@@ -493,7 +493,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 </svg>
 <button class="gear" id="gear" aria-label="설정" data-ico="설정"></button>
 
-<div class="camp"><svg id="camp" viewBox="0 170 390 844" preserveAspectRatio="xMidYMin meet" role="img" aria-label="복슬이의 캠프"></svg></div>
+<div class="camp"><svg id="camp" viewBox="0 170 390 844" preserveAspectRatio="xMidYMin meet" role="img" aria-label="김먼지의 캠프"></svg></div>
 <main>
   <div class="camp-space"></div>
   <section id="add" class="view">
@@ -610,7 +610,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     <button class="linkbtn" id="back"><i data-ico="돌아가기"></i> 돌아가기</button>
 
     <h2>예산 (모든 기기 공유)</h2>
-    <span class="lbl">한 달 예산 HK$ · 복슬이 살림이 이걸 기준으로 바뀌어</span>
+    <span class="lbl">한 달 예산 HK$ · 김먼지 살림이 이걸 기준으로 바뀌어</span>
     <label class="rough field" style="width:220px;margin:2px auto"><input id="budget" inputmode="decimal" placeholder="없음" autocomplete="off"></label>
     <span class="lbl" style="margin-top:10px">카테고리별 예산 (비우면 없음)</span>
     <div class="catgrid" id="catBudgets"></div>
@@ -621,14 +621,14 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     <ul class="favlist" id="favList"></ul>
 
     <h2>소리</h2>
-    <label class="favcheck"><input type="checkbox" id="sfxOn"> 효과음 (복슬이 행동 · 기록 · 마이크 · 탭)</label>
+    <label class="favcheck"><input type="checkbox" id="sfxOn"> 효과음 (김먼지 행동 · 기록 · 마이크 · 탭)</label>
     <label class="favcheck"><input type="checkbox" id="ambOn"> 배경 소리 (모닥불 · 새 · 귀뚜라미 · 비)</label>
     <p class="small">아이폰이 무음 모드면 안 들려. 배경 소리는 앱을 보고 있을 때만 나와.<br>
       녹음 출처: 모닥불 "Fire Crackle" Dma62 (CC0) · 새 "Common Blackbird song" Diana Tudor (CC BY 4.0) ·
       비 "Regen in de tent" luc de bruijn (CC BY 3.0), Wikimedia Commons. 잘라서 반복 재생용으로 편집함.</p>
 
     <h2>밤 9시 알림</h2>
-    <p>매일 밤 9시에 메일로 온 결제를 확인해서, 확인할 게 있으면 가계부 아이콘으로 알려줘.<br>아이폰은 홈 화면에 추가한 가계부 앱에서만 켤 수 있어.</p>
+    <p>매일 밤 9시에 메일로 온 결제를 확인해서, 확인할 게 있으면 먼지장부 아이콘으로 알려줘.<br>아이폰은 홈 화면에 추가한 먼지장부 앱에서만 켤 수 있어.</p>
     <button class="rough btn" id="pushOn" style="font-size:26px"><i data-ico="알림"></i> 알림 켜기</button>
     <button class="linkbtn" id="pushTest">테스트 알림 보내기</button>
     <div class="status" id="pushStatus"></div>
@@ -2120,7 +2120,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.16.1';
+const APP_VERSION = '3.17.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2689,12 +2689,12 @@ function shareConfigWithWorker() {
 async function pushOn() {
   const st = $('pushStatus');
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-    st.textContent = '✗ 이 브라우저는 알림이 안 돼. 아이폰은 홈 화면에 추가한 가계부 앱에서 켜줘.';
+    st.textContent = '✗ 이 브라우저는 알림이 안 돼. 아이폰은 홈 화면에 추가한 먼지장부 앱에서 켜줘.';
     return;
   }
   try {
     st.textContent = '알림 허용을 물어볼게…';
-    if (await Notification.requestPermission() !== 'granted') { st.textContent = '✗ 알림이 허용되지 않았어. 설정 앱에서 가계부 알림을 켜줘.'; return; }
+    if (await Notification.requestPermission() !== 'granted') { st.textContent = '✗ 알림이 허용되지 않았어. 설정 앱에서 먼지장부 알림을 켜줘.'; return; }
     const reg = await navigator.serviceWorker.ready;
     const key = Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });

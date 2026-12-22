@@ -2,9 +2,9 @@
 // the offline fallback. Images and icons come from the cache and refresh in the background.
 // API calls are POST, so they never pass through here.
 // Version: bump VERSION here and APP_VERSION in index.html together on every deploy.
-const VERSION = '3.16.1';
+const VERSION = '3.17.0';
 const CACHE = 'budget-' + VERSION;
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'dust/dust-body-face.png', 'dust/dust-body-noface.png'];
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'dust/dust-body-face.png', 'dust/dust-body-noface.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
@@ -55,7 +55,7 @@ self.addEventListener('push', e => {
       const { count } = await res.json();
       if (count) body = `메일로 온 결제 ${count}건이 기다리고 있어 🔥 뭐였는지 알려줘!`;
     } catch (err) { /* keep the generic text */ }
-    await self.registration.showNotification('가계부 · 복슬이', { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'nightly', data: { url: './#pending' } });
+    await self.registration.showNotification('먼지장부 · 김먼지', { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'nightly', data: { url: './#pending' } });
   })());
 });
 
