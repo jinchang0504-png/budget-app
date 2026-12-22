@@ -69,7 +69,7 @@ main { max-width: 480px; margin: 0 auto; }
 main { position: relative; z-index: 1; pointer-events: none; }
 /* 입력: the camp scrolls with the page (so 직접 입력 doesn't slide over 복슬이); other tabs keep it fixed behind */
 body[data-view=add] .camp { position: absolute; bottom: auto; height: var(--page-h, 100vh); }
-.camp::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .5s; pointer-events: none; }
+.camp::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .5s; pointer-events: none; will-change: opacity; }
 body:not([data-view=add]) .camp::after { opacity: .3; }
 body:not([data-view=add]) #camp :is(#back, #front, #actor, #seatFront, #bubble, #fx, #zzz, .coin) { visibility: hidden; }
 main .view > * { pointer-events: auto; }
@@ -101,10 +101,10 @@ html, body, main { overflow-x: clip; }
 .taxcards .big { font-size: 22px; }
 .taxcards .lbl { font-size: 13px; }
 /* content fades in when a tab opens */
-.view { animation: view-in .28s cubic-bezier(.2, .8, .3, 1); }
 @keyframes view-in { from { opacity: 0; transform: translateX(calc(var(--tab-dir, 0) * 36px)); } }
 .camp svg { position: absolute; left: 0; right: 0; top: 0; margin: 0 auto; display: block; width: min(100%, 560px); height: auto; user-select: none; -webkit-user-select: none;
-  transform: translateY(calc(-1 * var(--camp-shift, 0px))); transition: transform .7s cubic-bezier(.3, .9, .3, 1); }
+  transform: translateY(calc(-1 * var(--camp-shift, 0px))); transition: transform .7s cubic-bezier(.3, .9, .3, 1);
+  will-change: transform; /* own layer: the dimming and sliding tabs on top never repaint the scene */ }
 @media (min-width: 520px) { .camp { margin-top: 0; border-radius: 0 0 26px 26px; overflow: hidden; } }
 body {
   --paper: #15110d; --ink: #eee4cc; --line: #8a7552; --chip: #241c14cc;
@@ -321,8 +321,11 @@ nav button.on { opacity: 1; font-weight: 700; text-decoration: underline; text-u
 .toast button { text-decoration: underline; font-weight: 700; }
 
 /* One centered column on every screen size. */
-.view { display: none; }
-body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, body[data-view=tax] #tax, body[data-view=set] #set { display: block; }
+/* Hidden tabs stay laid out (display:none would throw their layout away, and re-laying out all the Korean text
+   was what made every tab switch stutter); they are just parked out of sight with no height. */
+.view { position: absolute; top: 0; left: 0; right: 0; height: 0; overflow: hidden; visibility: hidden; }
+body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, body[data-view=tax] #tax, body[data-view=set] #set {
+  position: static; height: auto; overflow: visible; visibility: visible; animation: view-in .28s cubic-bezier(.2, .8, .3, 1); }
 </style>
 </head>
 <body data-view="add">
@@ -1548,8 +1551,9 @@ function layout() {
   const wpx = Math.min(innerWidth, 560), s = wpx / 390, pad = parseFloat(getComputedStyle(document.body).paddingTop) || 12;
   // on 입력 the scene scrolls with the page, so it must be as tall as the page
   const main = document.querySelector('main'), pageH = Math.max(innerHeight, main ? main.getBoundingClientRect().bottom + scrollY + 120 : 0);
-  document.documentElement.style.setProperty('--page-h', Math.ceil(pageH) + 'px');
-  const H = Math.ceil(Math.max(innerHeight + 380 * s, view === 'add' ? pageH : 0) / s), changed = Math.abs(170 + H - bottomY) > 40;
+  if (view === 'add') document.documentElement.style.setProperty('--page-h', Math.ceil(pageH) + 'px');
+  // The scene only grows: resizing it on every tab switch meant redrawing the whole picture each time.
+  const H = Math.ceil(Math.max(innerHeight + 380 * s, view === 'add' ? pageH : 0) / s), changed = 170 + H > bottomY + 40;
   if (changed) { bottomY = 170 + H; el.setAttribute('viewBox', `0 170 390 ${H}`); }
   const shift = 0;
   const space = view === 'add' ? (668 - 170) * s - pad : 0;
@@ -1593,7 +1597,9 @@ return {
   scene(v) {
     if (!started || v === view) return;
     view = v; layout(); interrupt(); if (v === 'add') drawActor();
-    if (v === 'add') routine();   // other tabs hide the campsite and 복슬이; only the landscape stays
+    // other tabs hide the campsite and 복슬이; on 입력 it gets back to work once the tab has slid in
+    const id = runId;
+    if (v === 'add') setTimeout(() => { if (view === 'add' && id === runId) routine(); }, 320);
   },
 };
 })();
@@ -1728,7 +1734,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.8.2';
+const APP_VERSION = '3.8.3';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
