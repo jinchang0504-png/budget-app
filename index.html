@@ -92,6 +92,12 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
   --r: 50%; --b: var(--chip); --bc: var(--ink); }
 #sum .qbtn::before { border-width: 2.5px; }
 #sum .qbtn.on { --b: var(--sel); color: var(--on-sel); }
+/* one gap between every block of the summary */
+#sum { --gap: 12px; }
+#sum > .month { margin-bottom: var(--gap); }
+#sum #qRow { margin: 0 0 var(--gap); }
+#sum .qtotal { margin: -4px 2px var(--gap); }
+#sum .card, #sum .totals, #sumChart { margin: 0 0 var(--gap); }
 #sum .totals { margin-bottom: 12px; }
 #sumChart { margin: 0 0 12px; padding: 12px 10px; }
 #sumChart .donut { width: 132px; height: 132px; }
@@ -1987,7 +1993,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.13.4';
+const APP_VERSION = '3.13.5';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 

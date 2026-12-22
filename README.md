@@ -180,3 +180,4 @@ An outside review (Opus 5.5, read-only, report kept locally as REVIEW-3.8.3.md) 
 - 3.13.2: the legend is one line per category and folds everything past the top 4 into "그 외 N개" (tap to open or fold); the 요약 tab scrolls as one page, so a long legend pushes the cards down instead of clipping.
 - 3.13.3: 요약 now scrolls as a normal page (like 입력) instead of inside a fixed-height box, which cut the last card off above the floating tab bar on the iPhone.
 - 3.13.4: the ⌕ search button is a big bordered circle (gold while open); the search box sits right under the month, and the totals and donut hide while a search is active so the results come right under it, in a bordered card.
+- 3.13.5: one 12px gap (`#sum { --gap }`) between every block of the summary, search box included.
