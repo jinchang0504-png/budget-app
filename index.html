@@ -171,7 +171,10 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 .m-panic .says::before { border-right-color: #e0614a; } .m-worried .says::before { border-right-color: #e0a04a; }
 .m-surprised .says::before { border-right-color: #c9a24a; } .m-happy .says::before { border-right-color: #7fae6a; }
 .presenter .says::before { content: ""; position: absolute; left: -8px; bottom: 12px; border: 8px solid transparent; border-right-color: #f3efe2; border-left: 0; }
-.pace { display: block; width: 100%; height: 110px; overflow: visible; }
+.pace { display: block; width: 100%; height: 110px; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.pace .scrub { stroke: #f3efe2; stroke-width: 2; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.pace .scrubdot { fill: #f6dc7a; stroke: #1e1e1e; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.scrubhint { margin: 4px 0 0; font-size: 12px; opacity: .6; text-align: center; }
 .pace line, .pace polyline { fill: none; vector-effect: non-scaling-stroke; }
 .pace .ideal { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; opacity: .55; }
 .pace .proj { stroke: var(--c0); stroke-width: 2; stroke-dasharray: 2 5; opacity: .6; }
@@ -1104,14 +1107,18 @@ function paceChart(rows, month, budget, today, projected) {
   const max = Math.max(budget > 0 ? budget : 0, spent, projected || 0) * 1.08;
   const X = d => (d / days * 300).toFixed(1), Y = v => (100 - v / max * 100).toFixed(1);
   const fair = budget > 0 ? round2(budget * upto / days) : 0, over = budget > 0 && spent > fair;
-  return `<svg class="pace" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">`
+  return `<svg class="pace" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-cum="${c.join(',')}" data-month="${month}" data-days="${days}" data-max="${max}">`
     + (budget > 0 ? `<line class="ideal" x1="0" y1="100" x2="300" y2="${Y(budget)}"/>` : '')
     + (projected && upto < days ? `<line class="proj" x1="${X(upto)}" y1="${Y(spent)}" x2="300" y2="${Y(projected)}"/>` : '')
-    + `<polyline class="cum${over ? ' over' : ''}" points="${c.map((v, d) => `${X(d)},${Y(v)}`).join(' ')}"/></svg>`
+    + `<polyline class="cum${over ? ' over' : ''}" points="${c.map((v, d) => `${X(d)},${Y(v)}`).join(' ')}"/>`
+    + '<line class="scrub" x1="0" y1="0" x2="0" y2="100" visibility="hidden"/><ellipse class="scrubdot" rx="0" ry="0" visibility="hidden"/></svg>'
     + `<div class="axis"><span>1</span><span>10</span><span>20</span><span>${days}</span></div>`
+    + '<p class="scrubhint">그래프를 누른 채로 밀면 날짜별로 알려줄게</p>'
     + `<div class="key"><span><i class="k-cum${over ? ' over' : ''}"></i>쓴 돈</span>${budget > 0 ? '<span><i class="k-ideal"></i>예산대로 쓰면</span>' : ''}${projected && upto < days ? '<span><i class="k-proj"></i>지금처럼 쓰면</span>' : ''}</div>`
 ;
 }
+// What 김먼지 says for one day of the running total: up to the day before, that day, and the total so far.
+const dayTotals = (cum, d) => ({ before: round2(cum[d - 1] || 0), day: round2((cum[d] || 0) - (cum[d - 1] || 0)), total: round2(cum[d] || 0) });
 // The last six months of spending, the budget as a line; tap a month to open it.
 function monthBars(rows, month, budget) {
   const ms = [-5, -4, -3, -2, -1, 0].map(n => shiftMonth(month, n)), v = ms.map(m => summarize(rows, m).expense);
@@ -1315,6 +1322,7 @@ const Sound = (() => {
     micOn:  () => tone(880, 880, .09, 'sine', .14),
     micOff: () => tone(660, 520, .1, 'sine', .12),
     tab:    () => tone(620, 760, .05, 'sine', .09),
+    tick:   () => tone(1100, 1100, .025, 'sine', .05),
     ding:   () => { tone(1046, 1046, .7, 'sine', .14); tone(1568, 1568, .6, 'sine', .08, .02); },
   };
   function play(name, arg) { try { if (!on.sfx || hushed || !ensure() || document.hidden) return; FX[name] && FX[name](arg); } catch (e) { reportError('sound ' + name + ': ' + e.message); } }
@@ -2093,6 +2101,8 @@ function selfTest() {
         'curious 이번 달은 저녁에 제일 많이 썼어', 'happy 잘 하고 있어! 하루 HK$ 120 안쪽이면 돼', 'sleepy 기록하면 여기 그려줄게!', 'explain 설정에서 예산을 정하면 예산선도 그려줄게!'],
       '복슬이 tip picks the most urgent thing to say');
   }
+  eq([dayTotals([0, 0, 10, 10, 15.5], 2), dayTotals([0, 0, 10, 10, 15.5], 3), dayTotals([0, 5], 1)],
+    [{ before: 0, day: 10, total: 10 }, { before: 10, day: 0, total: 10 }, { before: 0, day: 5, total: 5 }], 'chalkboard finger: day before, that day, total');
   eq(cumByDay([{ type: 'expense', date: '2026-12-02', amount: 10 }, { type: 'expense', date: '2026-12-04', amount: 5.5 }, { type: 'income', date: '2026-12-03', amount: 99 },
       { type: 'expense', date: '2026-12-09', amount: 7 }, { type: 'expense', date: '2026-11-02', amount: 1 }], '2026-12', 5), [0, 0, 10, 10, 15.5, 15.5], 'running total by day');
   eq([budgetPlan(3000, 1000, '2026-12', '2026-12-22'), budgetPlan(3000, 3100, '2026-12', '2026-12-22'), budgetPlan(3000, 10, '2026-11', '2026-12-22'), budgetPlan(0, 10, '2026-12', '2026-12-22')],
@@ -2120,7 +2130,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.17.0';
+const APP_VERSION = '3.18.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2927,7 +2937,7 @@ $('calNext').onclick = () => changeMonth(1);
 {
   let x0 = null, y0 = 0;
   const onMonthTab = () => ['cal', 'sum'].includes(document.body.dataset.view);
-  document.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = onMonthTab() && !e.target.closest('nav') ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = onMonthTab() && !e.target.closest('nav, .board') ? t.clientX : null; y0 = t.clientY; }, { passive: true });
   document.addEventListener('touchend', e => {
     if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
     if (onMonthTab() && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) changeMonth(dx < 0 ? 1 : -1);   // swipe left = next month
@@ -2948,6 +2958,40 @@ $('list').addEventListener('click', e => {
   else if (b.dataset.month) { month = b.dataset.month; render(); Sound.play('tab'); }
   else edit(data.tx.find(x => String(x.id) === b.dataset.id));
 });
+// Press and slide on the chalkboard: the chalk line follows the finger day by day and 김먼지 reads that day out.
+{
+  let scrub = null;
+  const at = (svg, clientX) => {
+    const r = svg.getBoundingClientRect(), days = +svg.dataset.days, cum = svg.dataset.cum.split(',').map(Number);
+    const d = Math.min(cum.length - 1, Math.max(1, Math.round((clientX - r.left) / r.width * days)));
+    return { r, days, cum, d };
+  };
+  const draw = (svg, clientX) => {
+    const { r, days, cum, d } = at(svg, clientX), max = +svg.dataset.max;
+    if (scrub.d === d) return;
+    scrub.d = d; Sound.play('tick');
+    const x = d / days * 300, y = 100 - cum[d] / max * 100;
+    const line = svg.querySelector('.scrub'), dot = svg.querySelector('.scrubdot');
+    line.setAttribute('x1', x); line.setAttribute('x2', x); line.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('rx', 5 * 300 / r.width); dot.setAttribute('ry', 5 * 100 / r.height); dot.setAttribute('visibility', 'visible');
+    const t = dayTotals(cum, d), [, m] = svg.dataset.month.split('-').map(Number), wd = '일월화수목금토'[new Date(Date.UTC(+svg.dataset.month.slice(0, 4), m - 1, d)).getUTCDay()];
+    scrub.says.innerHTML = `<b>${m}월 ${d}일 (${wd})</b><br>전날까지 HK$ ${fmt(t.before)}<br>`
+      + (t.day ? `이날 +HK$ ${fmt(t.day)}` : '이날은 안 썼어') + `<br><b>누적 HK$ ${fmt(t.total)}</b>`;
+  };
+  const end = () => {
+    if (!scrub) return;
+    scrub.svg.querySelectorAll('.scrub, .scrubdot').forEach(el => el.setAttribute('visibility', 'hidden'));
+    scrub.says.innerHTML = scrub.text; scrub = null;
+  };
+  $('list').addEventListener('pointerdown', e => {
+    const svg = e.target.closest('svg.pace'); if (!svg) return;
+    const says = $('list').querySelector('.presenter .says');
+    scrub = { svg, says, text: says.innerHTML, d: 0 };
+    svg.setPointerCapture(e.pointerId); draw(svg, e.clientX); e.preventDefault();
+  });
+  $('list').addEventListener('pointermove', e => { if (scrub) draw(scrub.svg, e.clientX); });
+  ['pointerup', 'pointercancel'].forEach(t => $('list').addEventListener(t, end));
+}
 // search lives behind ⌕; open with a query (a legend row) or empty, close clears it
 function openSearch(q) {
   $('qRow').hidden = false; $('qBtn').classList.add('on'); if (q !== undefined) $('q').value = q;
