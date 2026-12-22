@@ -138,7 +138,7 @@ body {
 #camp .pop { animation: c-pop .9s ease-out forwards; } @keyframes c-pop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-40px); opacity: 0; } }
 #camp .zz { animation: c-zz 2.1s ease-out infinite; } @keyframes c-zz { from { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } to { opacity: 0; transform: translate(10px, -24px); } }
 #camp #actor.walking #bud { animation: c-walk .32s ease-in-out infinite; } @keyframes c-walk { 50% { transform: translateY(-6px) rotate(3deg); } }
-@media (prefers-reduced-motion: reduce) { #camp *, .mic, .view, .cal, #list { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #camp *, .mic, .view, .cal, #list, nav *, :active { animation: none !important; transition: none !important; } :active { scale: none !important; } }
 .meter { font-size: 15px; opacity: .85; margin: -2px 0 6px; }
 .bar { width: 180px; height: 8px; margin: 4px auto 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--bar, #f0b14a); transition: width .5s; }
@@ -322,10 +322,24 @@ body {
 .status { min-height: 1.4em; margin-top: 10px; }
 
 /* Bottom tab bar */
-nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around;
-  padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px); background: var(--paper); border-top: 2px solid var(--line); z-index: 5; }
-nav button { flex: 1; max-width: 160px; min-height: 48px; font-size: 18px; opacity: .6; }
-nav button.on { opacity: 1; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+/* four equal tabs (at most 640px wide in all); the pill under the selected one slides with a small overshoot */
+nav { --pad: max(8px, calc(50% - 320px)); position: fixed; left: 0; right: 0; bottom: 0; display: flex;
+  padding: 6px var(--pad) calc(env(safe-area-inset-bottom) + 6px); background: var(--paper); border-top: 2px solid var(--line); z-index: 5; }
+nav button { flex: 1; position: relative; z-index: 1; min-height: 48px; font-size: 18px; opacity: .6;
+  display: flex; align-items: center; justify-content: center; transition: opacity .3s, color .3s, scale .18s ease-out; }
+nav button i { font-style: normal; font-size: 21px; filter: grayscale(1) sepia(.6) contrast(1.2); }
+nav button span { display: inline-block; overflow: hidden; white-space: nowrap; max-width: 0; opacity: 0;
+  transition: max-width .3s cubic-bezier(.3, .9, .3, 1), opacity .25s, margin .3s; }
+nav button.on { opacity: 1; font-weight: 700; color: var(--on-sel); }
+nav button.on i { filter: grayscale(1) sepia(.6) contrast(1.2) brightness(.55); }
+nav button.on span { max-width: 3em; opacity: 1; margin-left: 5px; }
+nav .pill { position: absolute; left: var(--pad); top: 6px; height: 48px; width: calc((100% - 2 * var(--pad)) / 4);
+  padding: 2px 6px; background: var(--sel); background-clip: content-box; border-radius: 16px; box-sizing: border-box;
+  transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .35s cubic-bezier(.34, 1.4, .5, 1), opacity .2s; }
+nav[data-none] .pill { opacity: 0; }
+/* press feedback: shrink a little while held (the scale property leaves existing transforms alone) */
+:is(nav button, .btn, .chips button, .favs button, .cam, .list li button, .linkbtn, .addday) { transition: scale .18s ease-out; }
+:is(nav button, .btn, .chips button, .favs button, .cam, .list li button, .linkbtn, .addday):active { scale: .95; transition-duration: .08s; }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 76px);
   display: flex; gap: 14px; align-items: center; padding: 10px 16px; max-width: calc(100% - 32px); z-index: 10;
@@ -499,10 +513,11 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 </main>
 
 <nav>
-  <button data-view="add">입력</button>
-  <button data-view="cal">달력</button>
-  <button data-view="sum">요약</button>
-  <button data-view="tax">세금</button>
+  <b class="pill" aria-hidden="true"></b>
+  <button data-view="add" aria-label="입력"><i>✏️</i><span>입력</span></button>
+  <button data-view="cal" aria-label="달력"><i>📅</i><span>달력</span></button>
+  <button data-view="sum" aria-label="요약"><i>📊</i><span>요약</span></button>
+  <button data-view="tax" aria-label="세금"><i>🧮</i><span>세금</span></button>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
@@ -1866,7 +1881,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.11.1';
+const APP_VERSION = '3.12.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1980,6 +1995,8 @@ function show(view) {
   if (document.body.dataset.view !== view) Sound.play('tab');
   document.body.dataset.view = view;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  const nav = document.querySelector('nav'), i = TAB_ORDER.indexOf(view);
+  if (i < 4) { nav.style.setProperty('--i', i); delete nav.dataset.none; } else nav.dataset.none = '';
   if (view === 'set') renderSettings();
   if (view === 'tax') initTax();
   Camp.scene(view);
