@@ -18,13 +18,14 @@ const APP_URL = 'https://jinchang0504-png.github.io/budget-app/';
 // The app only uses POST (Content-Type: text/plain, so browsers skip the CORS preflight).
 // Body: {token, action, ...}.
 // Actions: list, pendingCount, add, update, delete, favAdd, favUpdate, favDelete, setConfig,
-//          scan, pendingDismiss, pushSubscribe, pushTest.
+//          scan, pendingDismiss, pushSubscribe, pushTest, ocr.
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (!authorized(body.token)) return json({ error: 'unauthorized' });
     if (body.action === 'list') return json({ tx: readAll('tx'), fav: readAll('fav'), config: readConfig(), pending: openPending() });
     if (body.action === 'pendingCount') return json({ count: openPending().length });
+    if (body.action === 'ocr') return json({ text: ocrImage(body.image) });
 
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -228,6 +229,32 @@ function scanPayments() {
     found.push(row);
   }
   return found;
+}
+
+// Receipt photo (base64 JPEG) -> text, using Google Drive's OCR: upload it as a Google Doc,
+// export the text, then delete the temporary file. Needs the drive.file scope (files this script creates).
+function ocrImage(b64) {
+  if (typeof b64 !== 'string' || !b64 || b64.length > 8000000) throw new Error('bad image');
+  const auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+  const boundary = 'b' + Utilities.getUuid();
+  const head = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify({ name: 'receipt-ocr-tmp', mimeType: 'application/vnd.google-apps.document' }) +
+    '\r\n--' + boundary + '\r\nContent-Type: image/jpeg\r\n\r\n';
+  const payload = Utilities.newBlob(head).getBytes()
+    .concat(Utilities.base64Decode(b64))
+    .concat(Utilities.newBlob('\r\n--' + boundary + '--').getBytes());
+  const up = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+    method: 'post', contentType: 'multipart/related; boundary=' + boundary, payload: payload, headers: auth, muteHttpExceptions: true,
+  });
+  if (up.getResponseCode() !== 200) throw new Error('ocr ' + up.getResponseCode() + ': ' + up.getContentText().slice(0, 200));
+  const id = JSON.parse(up.getContentText()).id;
+  try {
+    const out = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=text/plain', { headers: auth, muteHttpExceptions: true });
+    if (out.getResponseCode() !== 200) throw new Error('ocr export ' + out.getResponseCode());
+    return out.getContentText('UTF-8').replace(/^﻿/, '');
+  } finally {
+    UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id, { method: 'delete', headers: auth, muteHttpExceptions: true });
+  }
 }
 
 function gmailFetch(path) {
