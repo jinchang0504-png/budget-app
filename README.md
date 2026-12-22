@@ -1,4 +1,4 @@
-# Budget app (가계부)
+# 먼지장부 (budget app, character 김먼지)
 
 ## Goal
 A personal budget app that the user uses on iPhone, Galaxy Tab S10 FE and PC, with the same data on every device.
