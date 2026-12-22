@@ -80,19 +80,35 @@ body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax
 #cal .cal { margin-bottom: 4px; }
 #sum #list { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0; }
 #sum .qtotal:empty { display: none; }
-#sum .insight { padding: 6px 2px 8px; font-size: 17px; border-bottom: 2px dashed color-mix(in srgb, var(--line) 50%, transparent); }
+/* every block of the summary is its own card with a clear border */
+#sum .card { --b: var(--chip); --bc: var(--ink); margin: 0 0 12px; padding: 10px 12px; }
+#sum .card::before { border-width: 2.5px; opacity: .85; }
+#sum .card h3 { font-size: 15px; font-weight: normal; opacity: .75; margin: 0 0 8px; }
+#sum .insight { font-size: 17px; }
 #sum .insight small { display: block; opacity: .7; font-size: 14px; }
 #sum .month { position: relative; }
 #sum .qbtn { position: absolute; left: 0; font-size: 24px; }
-#sum .totals { margin-bottom: 18px; }
-#sumChart { margin: 6px 0 18px; }
+#sum .totals { margin-bottom: 12px; }
+#sumChart { margin: 0 0 12px; padding: 12px 10px; }
 #sumChart .donut { width: 132px; height: 132px; }
 #sumChart .donut::after { inset: 31px; }
 #sum .legend li { cursor: pointer; padding: 6px 2px; border-bottom: 2px dashed color-mix(in srgb, var(--line) 45%, transparent); }
 #sum .legend li:last-child { border-bottom: 0; }
-#sum .tip { padding: 8px 12px; margin: 2px 0 8px; font-size: 17px; --b: var(--chip); }
+#sum .tip { font-size: 17px; }
 #sum .lh { font-size: 14px; opacity: .65; padding: 12px 2px 4px; }
 /* bar charts: plain flex bars; the dashed line is the fair daily amount or the budget */
+.pace { display: block; width: 100%; height: 110px; overflow: visible; }
+.pace line, .pace polyline { fill: none; vector-effect: non-scaling-stroke; }
+.pace .ideal { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; opacity: .55; }
+.pace .proj { stroke: var(--c0); stroke-width: 2; stroke-dasharray: 2 5; opacity: .6; }
+.pace .cum { stroke: var(--c0); stroke-width: 3.5; stroke-linejoin: round; }
+.pace .cum.over { stroke: var(--bad); }
+.key { display: flex; gap: 14px; justify-content: center; font-size: 13px; opacity: .8; margin-top: 6px; }
+.key i { display: inline-block; width: 16px; margin-right: 4px; vertical-align: middle; border-top: 3px solid var(--c0); }
+.key i.over { border-color: var(--bad); }
+.key .k-ideal { border-top: 2px dashed var(--ink); }
+.key .k-proj { border-top: 2px dotted var(--c0); }
+.pacenote { margin: 6px 0 0; font-size: 15px; }
 .plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 84px; margin: 0 2px; }
 .plot button { flex: 1; height: var(--h); min-height: 2px; background: var(--c0); border-radius: 3px 3px 0 0; padding: 0; }
 #list .plot button { min-height: 2px; width: auto; padding: 0; border-bottom: 0; }   /* not list rows */
@@ -104,7 +120,7 @@ body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax
 .axis { display: flex; justify-content: space-between; font-size: 12px; opacity: .6; margin: 2px 2px 0; }
 .plot.months { height: 120px; gap: 10px; align-items: stretch; }
 .plot.months button { height: auto; background: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-radius: 0; }
-.plot.months button i { width: 70%; height: calc((100% - 34px) * var(--k)); min-height: 2px; background: var(--c0); border-radius: 4px 4px 0 0; }
+.plot.months button i { width: 70%; height: calc((100% - 34px) * var(--k)); background: var(--c0); border-radius: 4px 4px 0 0; }
 .plot.months button.over i { background: var(--bad); }
 .plot.months button small { font-size: 12px; height: 18px; line-height: 18px; }
 .plot.months button span { font-size: 13px; height: 16px; line-height: 16px; opacity: .7; }
@@ -466,12 +482,12 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <h1 class="title" id="monthLabel"></h1>
       <button id="next" aria-label="다음 달">▶</button>
     </div>
-    <div class="rough totals" id="sumTotals">
+    <div class="rough totals card" id="sumTotals">
       <div><span class="lbl">수입</span><span class="big inc" id="tInc"></span></div>
       <div><span class="lbl">지출</span><span class="big exp" id="tExp"></span></div>
       <div><span class="lbl">잔액</span><span class="big" id="tBal"></span></div>
     </div>
-    <div class="chart" id="sumChart"><div class="donut" id="donut"></div><ul class="legend" id="legend"></ul></div>
+    <div class="rough chart card" id="sumChart"><div class="donut" id="donut"></div><ul class="legend" id="legend"></ul></div>
     <label class="rough field" id="qRow" hidden><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
     <p class="qtotal" id="qtotal"></p>
     <ul class="list" id="list"></ul>
@@ -952,25 +968,35 @@ function buddyTip({ cur, cmp, budget, plan, proj, groups }) {
   if (groups[0] && groups[0].total / cur.expense >= .4) return `이번 달은 ${groups[0].label}에 제일 많이 썼어`;
   return plan && plan.left > 0 ? `잘 하고 있어! 하루 HK$ ${fmt(plan.perDay)} 안쪽이면 돼` : '';
 }
-// Spending per day of the month, with the fair daily share of the budget as a line.
-function dayBars(rows, month, budget, today) {
+// Money spent so far this month, added up day by day (index 0 = before day 1).
+function cumByDay(rows, month, upto) {
+  const c = Array(upto + 1).fill(0);
+  for (const x of rows) if (x.type === 'expense' && x.date.startsWith(month)) { const d = Number(x.date.slice(8)); if (d <= upto) c[d] += x.amount; }
+  for (let i = 1; i <= upto; i++) c[i] = round2(c[i] + c[i - 1]);
+  return c;
+}
+// Running total against the straight line from 0 to the budget on the last day; past it = spending too fast.
+function paceChart(rows, month, budget, today, projected) {
   const [y, m] = month.split('-').map(Number), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const v = Array(days).fill(0);
-  for (const x of rows) if (x.type === 'expense' && x.date.startsWith(month)) v[Number(x.date.slice(8)) - 1] += x.amount;
-  const fair = budget > 0 ? budget / days : 0, max = Math.max(fair, ...v);
-  if (!max || !v.some(Boolean)) return '';
-  return `<div class="plot">${v.map((a, i) => {
-    const d = `${month}-${String(i + 1).padStart(2, '0')}`;
-    const cls = [fair && a > fair ? 'over' : '', d > today ? 'future' : '', d === today ? 'today' : ''].filter(Boolean).join(' ');
-    return `<button data-day="${d}" class="${cls}" style="--h:${a / max * 100}%" aria-label="${i + 1}일 HK$ ${fmt(round2(a))}"></button>`;
-  }).join('')}${fair ? `<i class="line" style="--at:${fair / max * 100}%"><span>하루 적정 HK$ ${fmt(Math.round(fair))}</span></i>` : ''}</div>`
-    + `<div class="axis"><span>1</span><span>10</span><span>20</span><span>${days}</span></div>`;
+  const upto = today.startsWith(month) ? Number(today.slice(8)) : today > month ? days : 0;
+  const c = cumByDay(rows, month, upto), spent = c[upto] || 0;
+  if (!spent) return '';
+  const max = Math.max(budget > 0 ? budget : 0, spent, projected || 0) * 1.08;
+  const X = d => (d / days * 300).toFixed(1), Y = v => (100 - v / max * 100).toFixed(1);
+  const fair = budget > 0 ? round2(budget * upto / days) : 0, over = budget > 0 && spent > fair;
+  return `<svg class="pace" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">`
+    + (budget > 0 ? `<line class="ideal" x1="0" y1="100" x2="300" y2="${Y(budget)}"/>` : '')
+    + (projected && upto < days ? `<line class="proj" x1="${X(upto)}" y1="${Y(spent)}" x2="300" y2="${Y(projected)}"/>` : '')
+    + `<polyline class="cum${over ? ' over' : ''}" points="${c.map((v, d) => `${X(d)},${Y(v)}`).join(' ')}"/></svg>`
+    + `<div class="axis"><span>1</span><span>10</span><span>20</span><span>${days}</span></div>`
+    + `<div class="key"><span><i class="k-cum${over ? ' over' : ''}"></i>쓴 돈</span>${budget > 0 ? '<span><i class="k-ideal"></i>예산 페이스</span>' : ''}${projected && upto < days ? '<span><i class="k-proj"></i>이 속도면</span>' : ''}</div>`
+    + (budget > 0 ? `<p class="pacenote">${Number(today.slice(5, 7)) === m && today.startsWith(month) ? '오늘' : '월말'}까지 페이스 HK$ ${fmt(Math.round(fair))} · ${over ? `<b class="exp">HK$ ${fmt(Math.round(spent - fair))} 빠름</b>` : `<b class="inc">HK$ ${fmt(Math.round(fair - spent))} 여유</b>`}</p>` : '');
 }
 // The last six months of spending, the budget as a line; tap a month to open it.
 function monthBars(rows, month, budget) {
   const ms = [-5, -4, -3, -2, -1, 0].map(n => shiftMonth(month, n)), v = ms.map(m => summarize(rows, m).expense);
+  if (v.filter(Boolean).length < 2) return '';   // one month isn't a trend
   const max = Math.max(budget > 0 ? budget : 0, ...v);
-  if (!max) return '';
   return `<div class="plot months">${ms.map((m, i) => `<button data-month="${m}" class="${m === month ? 'on' : ''}${budget > 0 && v[i] > budget ? ' over' : ''}" style="--k:${v[i] / max}" aria-label="${Number(m.slice(5))}월 HK$ ${fmt(v[i])}">`
     + `<small>${v[i] ? fmt(Math.round(v[i])) : ''}</small><i></i><span>${Number(m.slice(5))}월</span></button>`).join('')}`
     + (budget > 0 ? `<i class="line" style="--at:${budget / max}"><span>예산 ${fmt(budget)}</span></i>` : '') + '</div>';
@@ -1926,6 +1952,8 @@ function selfTest() {
       ['예산 넘었어… 이번 달은 지갑 닫자!', '이 속도면 월말에 예산을 HK$ 200 넘어!', '식비가 지난달 이맘때보다 +45% 빨라!', '교통이 지난달 이맘때보다 +50% 빨라!', '이번 달은 저녁에 제일 많이 썼어', '잘 하고 있어! 하루 HK$ 120 안쪽이면 돼', ''],
       '복슬이 tip picks the most urgent thing to say');
   }
+  eq(cumByDay([{ type: 'expense', date: '2026-12-02', amount: 10 }, { type: 'expense', date: '2026-12-04', amount: 5.5 }, { type: 'income', date: '2026-12-03', amount: 99 },
+      { type: 'expense', date: '2026-12-09', amount: 7 }, { type: 'expense', date: '2026-11-02', amount: 1 }], '2026-12', 5), [0, 0, 10, 10, 15.5, 15.5], 'running total by day');
   eq([budgetPlan(3000, 1000, '2026-12', '2026-12-22'), budgetPlan(3000, 3100, '2026-12', '2026-12-22'), budgetPlan(3000, 10, '2026-11', '2026-12-22'), budgetPlan(0, 10, '2026-12', '2026-12-22')],
     [{ left: 2000, daysLeft: 10, perDay: 200 }, { left: -100, daysLeft: 10, perDay: 0 }, null, null], 'budget left per remaining day');
   eq([spendGroups([{ type: 'expense', memo: '저녁', category: '식비', amount: 45 }, { type: 'expense', memo: '저녁', category: '식비', amount: 59.5 },
@@ -1951,7 +1979,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.13.0';
+const APP_VERSION = '3.13.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2411,11 +2439,11 @@ function renderSum() {
       (p || cmp.expense !== null) && `<small>${p ? `하루 평균 HK$ ${fmt(p.avg)}` : ''}${p && cmp.expense !== null ? ' · ' : ''}${cmp.expense === null ? '' : `지난달${now ? ' 이맘때' : ''}보다 ${sign(cmp.expense)}`}</small>`,
       proj && `<small>이 속도면 월말 HK$ ${fmt(proj)}${vs}</small>`,
       bigDay && `<small>제일 많이 쓴 날 ${Number(bigDay.slice(5, 7))}/${Number(bigDay.slice(8))} · HK$ ${fmt(bigAmt)}</small>`].filter(Boolean).join('');
-    const tip = buddyTip({ cur, cmp, budget, plan, proj, groups }), days = dayBars(data.tx, month, budget, today), months = monthBars(data.tx, month, budget);
-    $('list').innerHTML = (tip ? `<li class="rough tip">🐾 ${esc(tip)}</li>` : '')
-      + (insight ? (head ? insight : '<li class="insight">' + insight) + '</li>' : '')
-      + (days ? `<li class="lh">이번 달 하루하루 · 누르면 그날 보기</li><li>${days}</li>` : '<li class="empty">이번 달 지출이 없어요</li>')
-      + (months ? `<li class="lh">최근 6개월 · 누르면 그 달로</li><li>${months}</li>` : '');
+    const tip = buddyTip({ cur, cmp, budget, plan, proj, groups }), line = paceChart(data.tx, month, budget, today, proj), months = monthBars(data.tx, month, budget);
+    $('list').innerHTML = (tip ? `<li class="rough card tip">🐾 ${esc(tip)}</li>` : '')
+      + (insight ? (head ? insight.replace('<li class="insight">', '<li class="rough card insight">') : '<li class="rough card insight">' + insight) + '</li>' : '')
+      + (line ? `<li class="rough card"><h3>이번 달 쓰는 속도</h3>${line}</li>` : '<li class="empty">이번 달 지출이 없어요</li>')
+      + (months ? `<li class="rough card"><h3>최근 6개월 · 누르면 그 달로</h3>${months}</li>` : '');
     return;
   }
   $('list').innerHTML = list.length ? list.map(x =>
