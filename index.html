@@ -760,44 +760,54 @@ const RC_SKIP = /^(?:tel|date|time|receipt|cashier|member\s*(?:no|card|id|#)|cha
 const RC_TOTAL = /(?:^|\s)(?:total|amount due)|合計|合计|總計|總數|總額|總金額|应付|應付|實付|實際支付|付款總額/i;
 const RC_NOT_TOTAL = /sub|saving|qty|items?\b|disc|point|pts|件數/i;   // "TOTAL SAVINGS 3.00" is not the total
 const RC_DISC = /\bdisc(?:ount)?\b|\bcoupon\b|優惠|折扣/i;
+const RC_FEE = /service\s*charge|服務費|加一|\btips?\b/i;   // added on top, like a discount the other way
+// a restaurant bill: lines we can't place are food
+const RC_EATERY = /餐廳|茶餐廳|酒家|酒樓|飯店|麵家|食堂|restaurant|bistro|caf[eé]|diner|kitchen/i;
 // OCR text -> { shop, total, lines: [[name, amount, category | 'disc' | null]] }. `learned` maps receiptKey -> category.
 function parseReceipt(text, learned = {}) {
   const shop = (SHOPS.find(([re]) => re.test(text)) || [, ''])[1];
-  const price = /(-?)\$?\s?(\d{1,5}(?:,\d{3})*\.\d{1,2})(-?)\s*[A-Z*]?$/;
+  const eatery = RC_EATERY.test(text);
+  // a tax mark after a price needs a space ("32.90 A"), so a size like "2.2L" at the end of a name is not a price
+  const price = /(-?)\$?\s?(\d{1,5}(?:,\d{3})*\.\d{1,2})(-?)(?:\s+[A-Z*])?$/;
+  const val = m => Number(m[2].replace(/,/g, '')) * (m[1] || m[3] ? -1 : 1);
+  // Each row becomes a label (with or without its price) or a bare price. Labels we don't want (subtotal, phone,
+  // savings) still keep their place, because in two-column receipts the prices are matched to labels by position.
   const body = [];
-  let total = null;
-  const rows = String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  for (let i = 0; i < rows.length; i++) {
-    const l = rows[i], m = l.match(price);
-    if (RC_TOTAL.test(l) && RC_NOT_TOTAL.test(l)) { body.push(null); continue; }   // savings, item counts: neither total nor item
-    if (RC_TOTAL.test(l)) {
-      // OCR often puts the amount a few lines below its label ("TOTAL" / "OCTOPUS" / "303.20").
-      const n = m || rows.slice(i + 1, i + 5).map(r => r.match(/^(-?)\$?\s?(\d{1,5}(?:,\d{3})*\.\d{1,2})$/)).find(Boolean);
-      if (n) { total = Number(n[2].replace(/,/g, '')); break; }
-      continue;
-    }
-    if (RC_SKIP.test(l) && !(m && RC_DISC.test(l))) { body.push(null); continue; }
+  for (const raw of String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean)) {
+    const l = raw.replace(/^(?:HK\$?|HKD)\s*(?=-?\d)/i, '');   // "HK 342.00"
+    const m = l.match(price);
     // "2 @ 19.95" is a quantity note; the line total follows it
-    if (/^\d+\s*[@xX×]\s*\$?\d/.test(l) && !(m && /[@xX×].*\s\S*\d\.\d{2}\s+\S*\d\.\d{2}/.test(l))) { body.push({ qty: true }); continue; }
-    const name = (m ? l.slice(0, m.index) : l).trim();
-    body.push({ name, amt: m ? Number(m[2].replace(/,/g, '')) * (m[1] || m[3] ? -1 : 1) : null, worded: /[A-Za-z]{2,}|[一-鿿]/.test(name) });
+    if (/^\d+\s*[@xX×]\s*\$?\d/.test(l) && !(m && /[@xX×].*\s\S*\d\.\d{2}\s+\S*\d\.\d{2}/.test(l))) continue;
+    const name = (m ? l.slice(0, m.index) : l).trim().replace(/^\d{1,3}\s+(?=\D)/, '');   // "1 晚餐 A" -> "晚餐 A"
+    const worded = /[A-Za-z]{2,}|[一-鿿]/.test(name);
+    if (!worded && !m) continue;   // stray numbers ("1", reference numbers)
+    const total = RC_TOTAL.test(l) && !RC_NOT_TOTAL.test(l);
+    const skip = !total && (RC_TOTAL.test(l) || (RC_SKIP.test(l) && !(m && RC_DISC.test(l))));
+    body.push({ name, amt: m ? val(m) : null, worded, total, skip });
   }
-  // A name takes the price on its own line or the next price line ("CHICKEN BREAST" / "2 @ 19.95" / "39.90").
-  let lines = [], stash = null;
-  for (const b of body) {
-    if (!b) stash = null;
-    else if (b.qty) continue;
-    else if (b.amt === null) stash = b.worded ? b.name : stash;
-    else if (b.worded) { lines.push([b.name, b.amt]); stash = null; }
-    else if (stash) { lines.push([stash, b.amt]); stash = null; }
+  // A price on the label's own line belongs to it. A run of price-only lines belongs to the labels just before it,
+  // matched by position from the end: "CHICKEN BREAST / 39.90", and "晚餐 A / 炒雜菜 / 合計 / 110.00 / 48.00 / 342.00".
+  const lines = [];
+  let total = null, labels = [];
+  const take = (b, amt) => {
+    if (b.total) { total = amt; return true; }
+    if (!b.skip) lines.push([b.name, amt]);
+    return false;
+  };
+  for (let i = 0; i < body.length && total === null; i++) {
+    const b = body[i];
+    if (b.amt !== null && b.worded) { if (take(b, b.amt)) break; labels = []; continue; }
+    if (b.amt === null) { labels.push(b); continue; }
+    let j = i; while (j < body.length && body[j].amt !== null && !body[j].worded) j++;
+    const run = body.slice(i, j), own = labels.slice(-run.length), from = run.length - own.length;
+    own.forEach((lb, k) => { if (total === null) take(lb, run[from + k].amt); });
+    labels = []; i = j - 1;
   }
-  // Some photos come back column by column (all names, then all prices): pair the last names with the prices.
-  const bare = body.filter(b => b && !b.qty && b.amt !== null && !b.worded), names = body.filter(b => b && !b.qty && b.amt === null && b.worded).map(b => b.name);
-  if (lines.length < 2 && bare.length >= 2 && names.length >= bare.length) lines = names.slice(-bare.length).map((n, i) => [n, bare[i].amt]);
   for (const ln of lines) {
-    if (ln[1] < 0 || RC_DISC.test(ln[0])) { ln[1] = -Math.abs(ln[1]); ln.push('disc'); continue; }
+    if (ln[1] < 0 || RC_DISC.test(ln[0]) || RC_FEE.test(ln[0])) { if (!RC_FEE.test(ln[0])) ln[1] = -Math.abs(ln[1]); ln.push('disc'); continue; }
     const words = wordsOf(ln[0]), c = categorize(ln[0], []);
-    ln.push(learned[receiptKey(ln[0])] || (RECEIPT_WORDS.find(([, ks]) => hasKeyword(words, ks)) || [])[0] || (c && c.type === 'expense' ? c.category : null));
+    ln.push(learned[receiptKey(ln[0])] || (RECEIPT_WORDS.find(([, ks]) => hasKeyword(words, ks)) || [])[0]
+      || (c && c.type === 'expense' ? c.category : null) || (eatery ? '식비' : null));
   }
   return { shop, total, lines };
 }
@@ -1659,7 +1669,12 @@ function selfTest() {
   eq(ps('커피 30 정도'), [T, [['커피', 30, 'expense', '식비', false]]], 'filler after the amount is not an item');
   const r711 = parseReceipt('________________\n7-ELEVEN.\n大埔仔村1號(1159) 電話:22991110\n健達倍多單條裝\n1\n5.00\n總件數\n總金額\n5.00\n實際應付金額\n5.00\n支付寶 參考號 終端號 商戶號\n5.00\n261222173635\n92115902');
   eq([r711.shop, r711.total, r711.lines], ['7-Eleven', 5, [['健達倍多單條裝', 5, '식비']]], 'real 7-Eleven receipt: Chinese total labels, payment lines after it ignored');
-  const rr = parseReceipt('WELLCOME\nCOCA COLA NO SUGAR 2L 15.90\nMEMBER PRICE MILK 20.00\nDISCOVERY CHIPS 12.00\n菜 8.00\nWATER 1.5L 8.5\nTOTAL SAVINGS 3.00\nTOTAL 64.40');
+  const rbill = parseReceipt('百味閣餐廳\n*** 帳單重印 *** 3\n8\n帳單號碼\n: 871\n客人數目: 2\n開機時間 : 19/09/05 19:03\n1 晚餐 A\n1 Chuck Steak Set\n1 蒜蓉包(六片)\n1 炒雜菜\n小計\nService Charge\n合計\n110.00\n133.00\n20.00\n48.00\n311.00\n31.00\nHK 342.00\n***多謝惠顧***');
+  eq([rbill.total, rbill.lines], [342, [['晚餐 A', 110, '식비'], ['Chuck Steak Set', 133, '식비'], ['蒜蓉包(六片)', 20, '식비'], ['炒雜菜', 48, '식비'], ['Service Charge', 31, 'disc']]], 'restaurant bill in two columns: names, then prices, total and service charge in place');
+  eq(receiptGroups(rbill.lines).map(g => [g.category, g.amount]), [['식비', 342]], 'service charge is added to the food group');
+  const rsize = parseReceipt('DOWNY DETERGENT 2.2L\n54.90\nEVIAN WATER 1.5L\n8.50\nTOTAL\n63.40');
+  eq([rsize.total, rsize.lines.map(l => l.slice(0, 2))], [63.4, [['DOWNY DETERGENT 2.2L', 54.9], ['EVIAN WATER 1.5L', 8.5]]], 'a size at the end of a name is not its price (N2)');
+    const rr = parseReceipt('WELLCOME\nCOCA COLA NO SUGAR 2L 15.90\nMEMBER PRICE MILK 20.00\nDISCOVERY CHIPS 12.00\n菜 8.00\nWATER 1.5L 8.5\nTOTAL SAVINGS 3.00\nTOTAL 64.40');
   eq([rr.total, rr.lines.map(l => [l[0], l[1], l[2]])], [64.4, [['COCA COLA NO SUGAR 2L', 15.9, '식비'], ['MEMBER PRICE MILK', 20, '식비'], ['DISCOVERY CHIPS', 12, '식비'], ['菜', 8, null], ['WATER 1.5L', 8.5, '식비']]],
     'receipt: product names with NO/MEMBER/DISC, one-character names, one-decimal prices, TOTAL SAVINGS');
   // receipts
@@ -1780,7 +1795,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.9.4';
+const APP_VERSION = '3.9.5';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2482,7 +2497,8 @@ function renderReceipt() {
       <button class="n" data-open="${c}">${ls.length}개 ${open[c] ? '접기 ▲' : '보기 ▼'}</button>
       ${open[c] ? `<ul>${ls.map(l => `<li><code>${esc(l[0])}</code><span>${l[1].toFixed(2)} <button class="move" data-move="${lines.indexOf(l)}">옮기기</button></span></li>`).join('')}</ul>` : ''}
       ${moving !== null && ls.includes(lines[moving]) ? chipRow(moving) : ''}</div>`).join('');
-  const discHTML = disc ? `<div class="small">할인 ${fmt(round2(lines.filter(l => l[2] === 'disc').reduce((t, l) => t + l[1], 0)))} → 제일 큰 묶음에서 뺐어</div>` : '';
+  const adj = round2(lines.filter(l => l[2] === 'disc').reduce((t, l) => t + l[1], 0));
+  const discHTML = disc ? `<div class="small">${adj < 0 ? `할인 ${fmt(adj)} → 제일 큰 묶음에서 뺐어` : `봉사료·추가 +${fmt(adj)} → 제일 큰 묶음에 더했어`}</div>` : '';
   const check = total === null ? `<div class="rcheck bad">⚠ 합계 줄을 못 찾았어 · 읽은 합계 HK$ ${fmt(read)}</div>`
     : ok ? `<div class="rcheck ok">✓ 영수증 합계 HK$ ${fmt(total)} 와 맞아</div>`
     : `<div class="rcheck bad">⚠ 영수증 합계 ${fmt(total)} ≠ 읽은 합계 ${fmt(read)} · 빠진 줄이 있을 수 있어</div>`;
