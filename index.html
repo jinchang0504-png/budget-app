@@ -68,18 +68,17 @@ main .view > * { pointer-events: auto; }
 .camp-space { height: var(--camp-space, 50vh); }
 html { background-color: var(--camp-ground, #1d1811); }
 nav { background: color-mix(in srgb, var(--paper) 72%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-/* 달력, 요약 and 세금 fit one screen: the page doesn't scroll, only their long lists do */
-body:is([data-view=cal], [data-view=sum], [data-view=tax]) main {
+/* 달력 and 세금 fit one screen: the page doesn't scroll, only their long lists do.
+   요약 is a stack of cards of any height, so it scrolls like a normal page (behind the floating tab bar). */
+body:is([data-view=cal], [data-view=tax]) main {
   height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px); display: flex; flex-direction: column; }
 body:is([data-view=cal], [data-view=sum], [data-view=tax]) .camp-space { height: 0; }
-body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax] main #tax { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 :is(#cal, #sum, #tax) > * { flex: none; }
 #cal .month, #sum .month { margin-top: -6px; }
 #cal .daypanel { flex: 0 1 auto; min-height: 96px; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 6px; }
 #cal .daypanel .list { flex: 1 1 auto; min-height: 0; max-height: none; }
 #cal .cal { margin-bottom: 4px; }
-/* 요약 scrolls as one page (cards of any height), unlike 달력 */
-body[data-view=sum] main #sum { overflow-y: auto; overscroll-behavior: contain; }
 #sum #list { margin: 0; }
 #sum .qtotal:empty { display: none; }
 /* every block of the summary is its own card with a clear border */
@@ -1985,7 +1984,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.13.2';
+const APP_VERSION = '3.13.3';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2821,7 +2820,7 @@ $('list').addEventListener('click', e => {
 // search lives behind ⌕; open with a query (a legend row) or empty, close clears it
 function openSearch(q) {
   $('qRow').hidden = false; if (q !== undefined) $('q').value = q;
-  renderSum(); $('sum').scrollTop = 0; if (q === undefined) $('q').focus();
+  renderSum(); scrollTo(0, 0); if (q === undefined) $('q').focus();
 }
 $('qBtn').onclick = () => { if ($('qRow').hidden) openSearch(); else { $('qRow').hidden = true; $('q').value = ''; renderSum(); } };
 $('legend').addEventListener('click', e => {
