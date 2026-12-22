@@ -937,11 +937,18 @@ const Sound = (() => {
       ctx = new AC(); out = ctx.createGain(); out.gain.value = .9; out.connect(ctx.destination);
       ambGain = ctx.createGain(); ambGain.gain.value = 0; ambGain.connect(out);
     }
-    if (ctx.state === 'suspended' && !hushed) ctx.resume();
+    if (ctx.state === 'suspended' && !hushed && !document.hidden) ctx.resume();
     return ctx;
   };
   addEventListener('pointerdown', () => { try { ensure(); if (on.amb) ambience(); } catch (e) { reportError('audio: ' + e.message); } }, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden || hushed ? ctx.suspend() : ctx.resume(); });
+  // Leaving the app (home screen, app switcher, lock) must silence everything: the iPhone otherwise keeps a
+  // running AudioContext playing in the background. Loops are stopped, not just paused, and rebuilt on return.
+  // 'ambient' audio also follows the silent switch and never takes over other apps' audio.
+  if (navigator.audioSession) try { navigator.audioSession.type = 'ambient'; } catch (e) {}
+  function away() { if (!ctx) return; for (const k in loops) loop(k, false); crickets(false); ctx.suspend(); }
+  function back() { if (!ctx || hushed || document.hidden) return; ctx.resume(); ambience(); }
+  document.addEventListener('visibilitychange', () => document.hidden ? away() : back());
+  addEventListener('pagehide', away); addEventListener('blur', () => document.hidden && away()); addEventListener('pageshow', back);
 
   // building blocks
   const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
@@ -1031,6 +1038,8 @@ const Sound = (() => {
     hush(h) {
       hushed = h; if (!ctx) return;
       if (h) { ctx.suspend(); return; }
+      if (navigator.audioSession) try { navigator.audioSession.type = 'ambient'; } catch (e) {}
+      if (document.hidden) return;
       out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setValueAtTime(0, ctx.currentTime);
       ctx.resume().then(() => out.gain.linearRampToValueAtTime(.9, ctx.currentTime + 1.2));
     },
@@ -1717,7 +1726,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.8.0';
+const APP_VERSION = '3.8.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
