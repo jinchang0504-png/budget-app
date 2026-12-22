@@ -40,8 +40,8 @@ The approved plan was kept outside the repo.
 - Look: "Don't Starve Together" mood, hand-drawn borders. Parchment in light mode, campfire night in dark mode, following the device setting.
 - API is POST-only (`action: list/add/update/delete/favAdd/favDelete`), so the token never sits in a URL.
 
-## Status and next steps (updated 2026-12-22)
-- Current: v3.9.3 live (tags v3.8.3, v3.9.1, v3.9.2 mark the review milestones). Apps Script is version 11 of the same deployment. Self-check `index.html?test` passes.
+## Status and next steps (updated 2026-12-23)
+- Current: v3.12.1 live and tagged as a saved version the user liked (summary insights with the ⚙ budget as a daily allowance, day donut in the calendar, floating icon tab bar with a sliding pill). Earlier tags v3.8.3, v3.9.1 and v3.9.2 mark the review milestones. Apps Script is version 11 of the same deployment. Self-check `index.html?test` passes.
 - Two outside reviews (Opus 5.5, read-only): v3.8.3 scored 6.1/10, v3.9.1 scored 7.0/10. Their reports (REVIEW-3.8.3.md, REVIEW-3.9.1.md) and the decision list (ISSUES-personal.md) are kept locally, untracked, because they quote personal details.
 - Decided not to do: offline edits and deletes (always on Wi-Fi), rotating the token (single user).
 - Receipts (decided 2026-12-22): stay with Drive OCR + layout rules. Gemini was considered for layout-independent reading but is not offered in Hong Kong or Macau (no workaround); Cloud Vision (word positions) needs a billing account, so it is parked. Each receipt that reads wrong gets a rule and its OCR text in the self-check.
