@@ -82,8 +82,34 @@ body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax
 #sum .qtotal:empty { display: none; }
 #sum .insight { padding: 6px 2px 8px; font-size: 17px; border-bottom: 2px dashed color-mix(in srgb, var(--line) 50%, transparent); }
 #sum .insight small { display: block; opacity: .7; font-size: 14px; }
-#sum .lh { font-size: 14px; opacity: .65; padding: 8px 2px 0; }
-#sum .legend li { cursor: pointer; }
+#sum .month { position: relative; }
+#sum .qbtn { position: absolute; left: 0; font-size: 24px; }
+#sum .totals { margin-bottom: 18px; }
+#sumChart { margin: 6px 0 18px; }
+#sumChart .donut { width: 132px; height: 132px; }
+#sumChart .donut::after { inset: 31px; }
+#sum .legend li { cursor: pointer; padding: 6px 2px; border-bottom: 2px dashed color-mix(in srgb, var(--line) 45%, transparent); }
+#sum .legend li:last-child { border-bottom: 0; }
+#sum .tip { padding: 8px 12px; margin: 2px 0 8px; font-size: 17px; --b: var(--chip); }
+#sum .lh { font-size: 14px; opacity: .65; padding: 12px 2px 4px; }
+/* bar charts: plain flex bars; the dashed line is the fair daily amount or the budget */
+.plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 84px; margin: 0 2px; }
+.plot button { flex: 1; height: var(--h); min-height: 2px; background: var(--c0); border-radius: 3px 3px 0 0; padding: 0; }
+#list .plot button { min-height: 2px; width: auto; padding: 0; border-bottom: 0; }   /* not list rows */
+.plot button.over { background: var(--bad); }
+.plot button.future { opacity: .2; }
+.plot button.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.plot .line { position: absolute; left: 0; right: 0; bottom: var(--at); border-top: 2px dashed var(--ink); opacity: .55; pointer-events: none; }
+.plot .line span { position: absolute; right: 0; bottom: 2px; font-size: 12px; }
+.axis { display: flex; justify-content: space-between; font-size: 12px; opacity: .6; margin: 2px 2px 0; }
+.plot.months { height: 120px; gap: 10px; align-items: stretch; }
+.plot.months button { height: auto; background: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-radius: 0; }
+.plot.months button i { width: 70%; height: calc((100% - 34px) * var(--k)); min-height: 2px; background: var(--c0); border-radius: 4px 4px 0 0; }
+.plot.months button.over i { background: var(--bad); }
+.plot.months button small { font-size: 12px; height: 18px; line-height: 18px; }
+.plot.months button span { font-size: 13px; height: 16px; line-height: 16px; opacity: .7; }
+.plot.months button.on span { opacity: 1; font-weight: 700; text-decoration: underline; }
+.plot.months .line { bottom: calc(16px + (100% - 34px) * var(--at)); }
 .chart.daychart { margin: 6px 0 2px; }
 .chart.daychart .donut { width: 72px; height: 72px; }
 .chart.daychart .donut::after { inset: 17px; }
@@ -435,6 +461,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
   <section id="sum" class="view">
     <div class="month">
+      <button class="qbtn" id="qBtn" aria-label="검색">⌕</button>
       <button id="prev" aria-label="이전 달">◀</button>
       <h1 class="title" id="monthLabel"></h1>
       <button id="next" aria-label="다음 달">▶</button>
@@ -445,7 +472,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <div><span class="lbl">잔액</span><span class="big" id="tBal"></span></div>
     </div>
     <div class="chart" id="sumChart"><div class="donut" id="donut"></div><ul class="legend" id="legend"></ul></div>
-    <label class="rough field"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
+    <label class="rough field" id="qRow" hidden><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
     <p class="qtotal" id="qtotal"></p>
     <ul class="list" id="list"></ul>
   </section>
@@ -913,6 +940,40 @@ function budgetPlan(budget, expense, month, today) {
   const [y, m] = month.split('-').map(Number), daysLeft = new Date(Date.UTC(y, m, 0)).getUTCDate() - Number(today.slice(8)) + 1;
   const left = round2(budget - expense);
   return { left, daysLeft, perDay: left > 0 ? Math.floor(left / daysLeft) : 0 };
+}
+// 복슬이's one line on the month: the first thing worth saying, most urgent first.
+function buddyTip({ cur, cmp, budget, plan, proj, groups }) {
+  if (!cur.expense) return '';
+  if (budget && cur.expense > budget) return '예산 넘었어… 이번 달은 지갑 닫자!';
+  if (budget && proj > budget) return `이 속도면 월말에 예산을 HK$ ${fmt(proj - budget)} 넘어!`;
+  const up = Object.entries(cmp.byCat).filter(([c, d]) => d >= 30 && cur.byCat[c] >= 50).sort((a, b) => b[1] - a[1])[0];
+  // 이/가 follows the last syllable (교통이, 식비가)
+  if (up) return `${up[0]}${(up[0].charCodeAt(up[0].length - 1) - 0xAC00) % 28 ? '이' : '가'} 지난달 이맘때보다 +${up[1]}% 빨라!`;
+  if (groups[0] && groups[0].total / cur.expense >= .4) return `이번 달은 ${groups[0].label}에 제일 많이 썼어`;
+  return plan && plan.left > 0 ? `잘 하고 있어! 하루 HK$ ${fmt(plan.perDay)} 안쪽이면 돼` : '';
+}
+// Spending per day of the month, with the fair daily share of the budget as a line.
+function dayBars(rows, month, budget, today) {
+  const [y, m] = month.split('-').map(Number), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const v = Array(days).fill(0);
+  for (const x of rows) if (x.type === 'expense' && x.date.startsWith(month)) v[Number(x.date.slice(8)) - 1] += x.amount;
+  const fair = budget > 0 ? budget / days : 0, max = Math.max(fair, ...v);
+  if (!max || !v.some(Boolean)) return '';
+  return `<div class="plot">${v.map((a, i) => {
+    const d = `${month}-${String(i + 1).padStart(2, '0')}`;
+    const cls = [fair && a > fair ? 'over' : '', d > today ? 'future' : '', d === today ? 'today' : ''].filter(Boolean).join(' ');
+    return `<button data-day="${d}" class="${cls}" style="--h:${a / max * 100}%" aria-label="${i + 1}일 HK$ ${fmt(round2(a))}"></button>`;
+  }).join('')}${fair ? `<i class="line" style="--at:${fair / max * 100}%"><span>하루 적정 HK$ ${fmt(Math.round(fair))}</span></i>` : ''}</div>`
+    + `<div class="axis"><span>1</span><span>10</span><span>20</span><span>${days}</span></div>`;
+}
+// The last six months of spending, the budget as a line; tap a month to open it.
+function monthBars(rows, month, budget) {
+  const ms = [-5, -4, -3, -2, -1, 0].map(n => shiftMonth(month, n)), v = ms.map(m => summarize(rows, m).expense);
+  const max = Math.max(budget > 0 ? budget : 0, ...v);
+  if (!max) return '';
+  return `<div class="plot months">${ms.map((m, i) => `<button data-month="${m}" class="${m === month ? 'on' : ''}${budget > 0 && v[i] > budget ? ' over' : ''}" style="--k:${v[i] / max}" aria-label="${Number(m.slice(5))}월 HK$ ${fmt(v[i])}">`
+    + `<small>${v[i] ? fmt(Math.round(v[i])) : ''}</small><i></i><span>${Number(m.slice(5))}월</span></button>`).join('')}`
+    + (budget > 0 ? `<i class="line" style="--at:${budget / max}"><span>예산 ${fmt(budget)}</span></i>` : '') + '</div>';
 }
 // Pie fill for {category: amount}; colours follow the month's ranking so a category looks the same everywhere.
 const donutFill = (byCat, color) => {
@@ -1858,6 +1919,13 @@ function selfTest() {
 
   // Emailed payments
   const pend = { id: 'gm-1', date: '2026-12-05', type: 'expense', amount: 45.5, memo: '' };
+  {
+    const base = { cur: { expense: 300, byCat: { 식비: 200, 기타: 100 } }, cmp: { byCat: { 식비: 10, 기타: null } }, budget: 1500, plan: { left: 1200, perDay: 120 }, proj: 0, groups: [{ label: '저녁', total: 90 }] };
+    eq([buddyTip({ ...base, cur: { ...base.cur, expense: 1600 } }), buddyTip({ ...base, proj: 1700 }), buddyTip({ ...base, cmp: { byCat: { 식비: 45, 기타: null } } }), buddyTip({ ...base, cur: { expense: 300, byCat: { 교통: 200 } }, cmp: { byCat: { 교통: 50 } } }),
+        buddyTip({ ...base, groups: [{ label: '저녁', total: 150 }] }), buddyTip(base), buddyTip({ ...base, cur: { expense: 0, byCat: {} } })],
+      ['예산 넘었어… 이번 달은 지갑 닫자!', '이 속도면 월말에 예산을 HK$ 200 넘어!', '식비가 지난달 이맘때보다 +45% 빨라!', '교통이 지난달 이맘때보다 +50% 빨라!', '이번 달은 저녁에 제일 많이 썼어', '잘 하고 있어! 하루 HK$ 120 안쪽이면 돼', ''],
+      '복슬이 tip picks the most urgent thing to say');
+  }
   eq([budgetPlan(3000, 1000, '2026-12', '2026-12-22'), budgetPlan(3000, 3100, '2026-12', '2026-12-22'), budgetPlan(3000, 10, '2026-11', '2026-12-22'), budgetPlan(0, 10, '2026-12', '2026-12-22')],
     [{ left: 2000, daysLeft: 10, perDay: 200 }, { left: -100, daysLeft: 10, perDay: 0 }, null, null], 'budget left per remaining day');
   eq([spendGroups([{ type: 'expense', memo: '저녁', category: '식비', amount: 45 }, { type: 'expense', memo: '저녁', category: '식비', amount: 59.5 },
@@ -1883,7 +1951,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.12.1';
+const APP_VERSION = '3.13.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2188,7 +2256,7 @@ function fill(o) {
 }
 function edit(tx) {
   form.editing = tx; form.from = document.body.dataset.view;   // go back there after saving or cancelling
-  fill(tx); $('manual').hidden = false; show('add');
+  $('manual').hidden = false; fill(tx); show('add');   // visible first: the amount box is sized from what's drawn
   $('manual').scrollIntoView({ behavior: 'smooth' });
 }
 async function save() {
@@ -2343,11 +2411,11 @@ function renderSum() {
       (p || cmp.expense !== null) && `<small>${p ? `하루 평균 HK$ ${fmt(p.avg)}` : ''}${p && cmp.expense !== null ? ' · ' : ''}${cmp.expense === null ? '' : `지난달${now ? ' 이맘때' : ''}보다 ${sign(cmp.expense)}`}</small>`,
       proj && `<small>이 속도면 월말 HK$ ${fmt(proj)}${vs}</small>`,
       bigDay && `<small>제일 많이 쓴 날 ${Number(bigDay.slice(5, 7))}/${Number(bigDay.slice(8))} · HK$ ${fmt(bigAmt)}</small>`].filter(Boolean).join('');
-    $('list').innerHTML = (insight ? (head ? insight : '<li class="insight">' + insight) + '</li>' : '') + (groups.length
-      ? '<li class="lh">어디에 많이 썼나 · 누르면 기록 보기</li>'
-      + groups.map(g => `<li><button data-q="${esc(g.label)}">${ICON[g.category] || ''} ${esc(g.label)} · <span class="exp">-${fmt(g.total)}</span>`
-        + `<small>${g.n}번 · ${Math.round(g.total / cur.expense * 100)}%</small></button></li>`).join('')
-      : '<li class="empty">이번 달 지출이 없어요</li>');
+    const tip = buddyTip({ cur, cmp, budget, plan, proj, groups }), days = dayBars(data.tx, month, budget, today), months = monthBars(data.tx, month, budget);
+    $('list').innerHTML = (tip ? `<li class="rough tip">🐾 ${esc(tip)}</li>` : '')
+      + (insight ? (head ? insight : '<li class="insight">' + insight) + '</li>' : '')
+      + (days ? `<li class="lh">이번 달 하루하루 · 누르면 그날 보기</li><li>${days}</li>` : '<li class="empty">이번 달 지출이 없어요</li>')
+      + (months ? `<li class="lh">최근 6개월 · 누르면 그 달로</li><li>${months}</li>` : '');
     return;
   }
   $('list').innerHTML = list.length ? list.map(x =>
@@ -2703,14 +2771,22 @@ $('calGrid').addEventListener('click', e => {
   $('dayPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
 $('dayList').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id)); });
-$('dayAdd').onclick = () => { const d = pickedDay; resetForm(); $('date').value = d; $('manual').hidden = false; show('add'); $('manual').scrollIntoView({ behavior: 'smooth' }); };
+$('dayAdd').onclick = () => { const d = pickedDay; $('manual').hidden = false; resetForm(); $('date').value = d; show('add'); $('manual').scrollIntoView({ behavior: 'smooth' }); };
 $('q').addEventListener('input', renderSum);
 $('list').addEventListener('click', e => {
-  const b = e.target.closest('[data-id],[data-q]');
-  if (b?.dataset.q) { $('q').value = b.dataset.q; renderSum(); $('list').scrollTop = 0; }
-  else if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id));
+  const b = e.target.closest('[data-id],[data-day],[data-month]');
+  if (!b) return;
+  if (b.dataset.day) { pickedDay = b.dataset.day; show('cal'); renderCal(); }
+  else if (b.dataset.month) { month = b.dataset.month; render(); Sound.play('tab'); }
+  else edit(data.tx.find(x => String(x.id) === b.dataset.id));
 });
-$('legend').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { $('q').value = b.dataset.q; renderSum(); } });
+// search lives behind ⌕; open with a query (a legend row) or empty, close clears it
+function openSearch(q) {
+  $('qRow').hidden = false; if (q !== undefined) $('q').value = q;
+  renderSum(); $('list').scrollTop = 0; if (q === undefined) $('q').focus();
+}
+$('qBtn').onclick = () => { if ($('qRow').hidden) openSearch(); else { $('qRow').hidden = true; $('q').value = ''; renderSum(); } };
+$('legend').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) openSearch(b.dataset.q); });
 $('test').onclick = async () => {
   const old = { url: localStorage.url, token: localStorage.token };
   localStorage.url = $('url').value.trim(); localStorage.token = $('token').value.trim();
