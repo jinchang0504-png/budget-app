@@ -80,6 +80,17 @@ body[data-view=cal] main #cal, body[data-view=sum] main #sum, body[data-view=tax
 #cal .cal { margin-bottom: 4px; }
 #sum #list { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0; }
 #sum .qtotal:empty { display: none; }
+#sum .insight { padding: 6px 2px 8px; font-size: 17px; border-bottom: 2px dashed color-mix(in srgb, var(--line) 50%, transparent); }
+#sum .insight small { display: block; opacity: .7; font-size: 14px; }
+#sum .lh { font-size: 14px; opacity: .65; padding: 8px 2px 0; }
+#sum .legend li { cursor: pointer; }
+.chart.daychart { margin: 6px 0 2px; }
+.chart.daychart .donut { width: 72px; height: 72px; }
+.chart.daychart .donut::after { inset: 17px; }
+.chart.daychart .legend { max-height: 90px; }
+.daychart .legend li { padding: 1px 0; font-size: 16px; }
+.daychart .legend small { display: inline; }
+.daychart[hidden] { display: none; }
 /* sideways swipes change the month, so the browser may only scroll these vertically */
 body:is([data-view=cal], [data-view=sum]) :is(main, .camp) { touch-action: pan-y; }
 html, body { overscroll-behavior-x: none; }
@@ -398,6 +409,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     <div class="rough daypanel" id="dayPanel" hidden>
       <h2 id="dayTitle"></h2>
       <div class="small" id="dayTotals"></div>
+      <div class="chart daychart" id="dayChart"><div class="donut" id="dayDonut"></div><ul class="legend" id="dayLegend"></ul></div>
       <ul class="list" id="dayList"></ul>
       <button class="addday" id="dayAdd">＋ 이 날 기록</button>
     </div>
@@ -858,6 +870,32 @@ function search(rows, q) {
   return { rows: r, total };
 }
 
+// Spending grouped by what it was for (memo without a receipt's item count), biggest first.
+function spendGroups(rows) {
+  const g = {};
+  for (const x of rows) if (x.type === 'expense') {
+    const label = String(x.memo || x.category).replace(/\s*\(\d+\)$/, ''), k = label + '|' + x.category;
+    g[k] ||= { label, category: x.category, n: 0, total: 0 };
+    g[k].n++; g[k].total = round2(g[k].total + x.amount);
+  }
+  return Object.values(g).sort((a, b) => b.total - a.total);
+}
+// Average spend per day so far (counting from the first record ever, for the month the app was started);
+// for the current month also where it lands at this pace.
+function pace(expense, month, today, first = '') {
+  const [y, m] = month.split('-').map(Number), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const now = today.startsWith(month), start = first.startsWith(month) ? Number(first.slice(8)) : 1;
+  const gone = (now ? Number(today.slice(8)) : today > month ? days : 0) - start + 1;
+  if (gone < 1 || !expense) return null;
+  const avg = round2(expense / gone);
+  return { avg, projected: now ? Math.round(avg * days) : null };
+}
+// Pie fill for {category: amount}; colours follow the month's ranking so a category looks the same everywhere.
+const donutFill = (byCat, color) => {
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]), total = cats.reduce((t, [, v]) => t + v, 0);
+  let acc = 0;
+  return cats.length ? `conic-gradient(${cats.map(([c, v]) => { const a = acc; acc += v / total * 100; return `${color(c)} ${a}% ${acc}%`; }).join(',')})` : 'var(--chip)';
+};
 const catBudgetText = (spent, budget) => !(budget > 0) ? '' : spent <= budget ? `${fmt(budget - spent)} 남음` : `+${fmt(spent - budget)} 초과`;
 
 // Days since the user last recorded something (by hand or by voice; auto-records don't count).
@@ -918,10 +956,10 @@ function calendarCells(rows, month) {
 // How dark a day is: square root of its share of the month's biggest day, so one rent day doesn't wash out the rest.
 const heat = (v, max) => max > 0 && v > 0 ? Math.round(Math.sqrt(v / max) * 70) + 8 : 0;
 
-// An entry the user already recorded that looks like this emailed payment (same day, amount and type).
 // An emailed payment for the same receipt: same amount, paid on the scan day or the day before.
 const receiptTwin = (pending, amount, today) => pending.find(p => p.type === 'expense' && Math.abs(p.amount - amount) < 0.005
   && (p.date === today || p.date === shiftDate(today, -1))) || null;
+// An entry the user already recorded that looks like this emailed payment (same day, amount and type).
 const looksRecorded = (p, rows) => rows.find(x => !String(x.id).startsWith('gm-') && x.date === p.date && x.type === p.type && Math.abs(x.amount - p.amount) < 0.005) || null;
 
 // Average 급여 entry in the current HK tax year (1 Apr - 31 Mar).
@@ -1796,6 +1834,11 @@ function selfTest() {
 
   // Emailed payments
   const pend = { id: 'gm-1', date: '2026-12-05', type: 'expense', amount: 45.5, memo: '' };
+  eq([spendGroups([{ type: 'expense', memo: '저녁', category: '식비', amount: 45 }, { type: 'expense', memo: '저녁', category: '식비', amount: 59.5 },
+      { type: 'expense', memo: '7-Eleven 영수증 (3)', category: '식비', amount: 5 }, { type: 'income', memo: '저녁', category: '기타', amount: 9 }]),
+      pace(300, '2026-12', '2026-12-10'), pace(300, '2026-11', '2026-12-10'), pace(300, '2027-01', '2026-12-10'), pace(300, '2026-12', '2026-12-10', '2026-12-09')],
+    [[{ label: '저녁', category: '식비', n: 2, total: 104.5 }, { label: '7-Eleven 영수증', category: '식비', n: 1, total: 5 }],
+      { avg: 30, projected: 930 }, { avg: 10, projected: null }, null, { avg: 150, projected: 4650 }], 'summary groups spending by what it was for, and its daily pace');
   eq([receiptTwin([{ id: 'gm-1', type: 'expense', amount: 5, date: '2026-12-22' }], 5, '2026-12-22')?.id, receiptTwin([{ id: 'gm-1', type: 'expense', amount: 5, date: '2026-12-21' }], 5, '2026-12-22')?.id,
       receiptTwin([{ id: 'gm-1', type: 'expense', amount: 5, date: '2026-12-19' }], 5, '2026-12-22'), receiptTwin([{ id: 'gm-1', type: 'expense', amount: 6, date: '2026-12-22' }], 5, '2026-12-22')],
     ['gm-1', 'gm-1', null, null], 'receipt clears the emailed payment for the same purchase');
@@ -1814,7 +1857,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.9.8';
+const APP_VERSION = '3.10.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2240,14 +2283,12 @@ function renderSum() {
   $('tBal').className = 'big ' + (cur.balance < 0 ? 'exp' : 'inc');
 
   const cats = Object.entries(cur.byCat).sort((a, b) => b[1] - a[1]);
-  let acc = 0;
-  const stops = cats.map(([, v], i) => { const a = acc; acc += v / cur.expense * 100; return `var(--c${i % 9}) ${a}% ${acc}%`; });
-  $('donut').style.background = stops.length ? `conic-gradient(${stops.join(',')})` : 'var(--chip)';
+  $('donut').style.background = donutFill(cur.byCat, c => `var(--c${cats.findIndex(x => x[0] === c) % 9})`);
   $('legend').innerHTML = cats.map(([c, v], i) => {
     const d = cmp.byCat[c], share = v / cur.expense, b = Number(data.config['cat:' + c]) || 0;
     const budgetLine = b ? `<small class="${v > b ? 'over' : ''}">${fmt(v)} / ${fmt(b)} · ${catBudgetText(v, b)}</small>`
       + `<div class="bar" style="--bar:${v > b ? 'var(--bad)' : `var(--c${i % 9})`}"><i style="width:${Math.min(100, v / b * 100)}%"></i></div>` : '';
-    return `<li><span class="sw" style="background:var(--c${i % 9})"></span>${ICON[c] || ''} ${esc(c)} · <b>${fmt(v)}</b>`
+    return `<li data-q="${esc(c)}"><span class="sw" style="background:var(--c${i % 9})"></span>${ICON[c] || ''} ${esc(c)} · <b>${fmt(v)}</b>`
       + `<small>${share < 0.01 ? '<1' : Math.round(share * 100)}%${d === null ? '' : ` · 지난달보다 ${sign(d)}`}</small>${budgetLine}</li>`;
   }).join('');
 
@@ -2259,8 +2300,22 @@ function renderSum() {
     list = r.rows;
     $('qtotal').textContent = `${r.rows.length}건 · 합계 ${r.total < 0 ? '-' : ''}HK$ ${fmt(Math.abs(r.total))}`;
   }
+  if (!q) {
+    // no search: where the month's money went, not every entry (tap a row to see its entries)
+    const p = pace(cur.expense, month, todayStr(), data.tx.reduce((a, x) => !a || x.date < a ? x.date : a, '')), groups = spendGroups(cur.rows).slice(0, 8);
+    const byDay = {};
+    for (const x of cur.rows) if (x.type === 'expense') byDay[x.date] = round2((byDay[x.date] || 0) + x.amount);
+    const [bigDay, bigAmt] = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0] || [];
+    $('list').innerHTML = groups.length ? (p ? `<li class="insight">하루 평균 <b>HK$ ${fmt(p.avg)}</b>${p.projected ? ` · 이 속도면 이달 <b>HK$ ${fmt(p.projected)}</b>` : ''}`
+      + (bigDay ? `<small>제일 많이 쓴 날 ${Number(bigDay.slice(5, 7))}/${Number(bigDay.slice(8))} · HK$ ${fmt(bigAmt)}</small>` : '') + '</li>' : '')
+      + '<li class="lh">어디에 많이 썼나 · 누르면 기록 보기</li>'
+      + groups.map(g => `<li><button data-q="${esc(g.label)}">${ICON[g.category] || ''} ${esc(g.label)} · <span class="exp">-${fmt(g.total)}</span>`
+        + `<small>${g.n}번 · ${Math.round(g.total / cur.expense * 100)}%</small></button></li>`).join('')
+      : '<li class="empty">이번 달 지출이 없어요</li>';
+    return;
+  }
   $('list').innerHTML = list.length ? list.map(x =>
-    `<li><button data-id="${esc(x.id)}">${ICON[x.category] || ''} ${esc(x.memo || x.category)} · `
+    `<li><button data-id="${esc(x.id)}">${ICON[x.category] || ''} ${esc(String(x.memo || x.category).replace(/ \(1\)$/, ''))} · `
     + `<span class="${x.type === 'income' ? 'inc' : 'exp'}">${x.type === 'income' ? '+' : '-'}${fmt(x.amount)}</span>`
     + `<small>${(q ? x.date.slice(2) : x.date.slice(5)).replace(/-/g, '/')} · ${esc(x.category)}${String(x.id).startsWith('auto-') ? ' · 자동' : ''}</small></button></li>`).join('')
     : `<li class="empty">${q ? '찾는 기록이 없어요' : '이번 달 기록이 없어요'}</li>`;
@@ -2448,11 +2503,19 @@ function renderDay() {
   const exp = round2(r.filter(x => x.type === 'expense').reduce((a, x) => a + x.amount, 0));
   const inc = round2(r.filter(x => x.type === 'income').reduce((a, x) => a + x.amount, 0));
   $('dayTitle').textContent = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${'일월화수목금토'[d.getUTCDay()]})`;
-  $('dayTotals').textContent = r.length ? `지출 HK$ ${fmt(exp)}${inc ? ` · 수입 HK$ ${fmt(inc)}` : ''} · ${r.length}건` : '';
+  $('dayTotals').textContent = r.length ? `지출 HK$ ${fmt(exp)}${inc ? ` · 수입 HK$ ${fmt(inc)}` : ''} · ${r.length}건 · 누르면 수정` : '';
+  const byCat = {};
+  for (const x of r) if (x.type === 'expense') byCat[x.category] = round2((byCat[x.category] || 0) + x.amount);
+  const order = Object.entries(summarize(data.tx, month).byCat).sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  const color = c => `var(--c${Math.max(0, order.indexOf(c)) % 9})`;
+  $('dayChart').hidden = !exp;
+  $('dayDonut').style.background = donutFill(byCat, color);
+  $('dayLegend').innerHTML = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) =>
+    `<li><span class="sw" style="background:${color(c)}"></span>${ICON[c] || ''} ${esc(c)} · <b>${fmt(v)}</b> <small>${Math.round(v / exp * 100)}%</small></li>`).join('');
   $('dayList').innerHTML = r.length ? r.map(x =>
-    `<li><button data-id="${esc(x.id)}">${ICON[x.category] || ''} ${esc(x.memo || x.category)} · `
+    `<li><button data-id="${esc(x.id)}">${ICON[x.category] || ''} ${esc(String(x.memo || x.category).replace(/ \(1\)$/, ''))} · `
     + `<span class="${x.type === 'income' ? 'inc' : 'exp'}">${x.type === 'income' ? '+' : '-'}${fmt(x.amount)}</span>`
-    + `<small>${esc(x.category)}${String(x.id).startsWith('auto-') ? ' · 자동' : ''} · 누르면 수정</small></button></li>`).join('')
+    + `${String(x.id).startsWith('auto-') ? '<small>자동</small>' : ''}</button></li>`).join('')
     : '<li class="empty">이날은 기록이 없어요</li>';
 }
 
@@ -2544,7 +2607,7 @@ $('rc').addEventListener('click', async e => {
     for (const g of receiptGroups(rcp.lines)) {
       if (g.amount <= 0) continue;
       const tx = { id: rcp.ids[g.category] || (rcp.ids[g.category] = uuid()), date: todayStr(), type: 'expense', amount: g.amount, category: g.category,
-        memo: `${name} (${g.lines.length})`, createdAt: new Date().toISOString() };
+        memo: g.lines.length > 1 ? `${name} (${g.lines.length})` : name, createdAt: new Date().toISOString() };
       sent = await addTx(tx); saved.push(tx);
     }
     const learned = rcLearned();
@@ -2606,7 +2669,12 @@ $('calGrid').addEventListener('click', e => {
 $('dayList').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id)); });
 $('dayAdd').onclick = () => { const d = pickedDay; resetForm(); $('date').value = d; $('manual').hidden = false; show('add'); $('manual').scrollIntoView({ behavior: 'smooth' }); };
 $('q').addEventListener('input', renderSum);
-$('list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id)); });
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-id],[data-q]');
+  if (b?.dataset.q) { $('q').value = b.dataset.q; renderSum(); $('list').scrollTop = 0; }
+  else if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id));
+});
+$('legend').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { $('q').value = b.dataset.q; renderSum(); } });
 $('test').onclick = async () => {
   const old = { url: localStorage.url, token: localStorage.token };
   localStorage.url = $('url').value.trim(); localStorage.token = $('token').value.trim();
