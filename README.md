@@ -130,3 +130,4 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - The confirm card shows unknown lines first, then one card per category (expandable, lines can be moved), whether the read lines add up to the receipt total, and saves one entry per category ("Wellcome 영수증 (12)"). The discount comes off the biggest group.
 - Apps Script was redeployed as version 7 of the same deployment (URL unchanged); the new Drive scope needs a one-time approval in the Apps Script editor.
 - ponytail: learned receipt lines are per device; the receipt date is the day it's scanned.
+- 3.7.1: the 입력 tab is on one centre line again (meter, mic, language chip, 직접 입력); the 🧾 영수증 button sits at the bottom right, on the 직접 입력 row.
