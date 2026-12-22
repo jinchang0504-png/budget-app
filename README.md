@@ -9,7 +9,7 @@ A personal budget app that the user uses on iPhone, Galaxy Tab S10 FE and PC, wi
 - The same data shows on the Galaxy Tab app.
 
 ## Deadline
-None set. This is a winter project; see C:\Users\jinch\OneDrive\Desktop\Winter_Goals\README.md.
+None set. This is a personal winter project.
 
 ## Decisions (2026-12-21)
 - Claude builds it; the user uses it and reports changes. This is not a learning-to-code project.
@@ -34,7 +34,7 @@ None set. This is a winter project; see C:\Users\jinch\OneDrive\Desktop\Winter_G
 - Not in v1: budget limits and alerts, a KRW second currency. Add them if the user asks.
 
 ## Decisions added in the planning chat (2026-12-21)
-Full approved plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
+The approved plan was kept outside the repo.
 - Extra v1 features the user asked for: edit an entry, favorites (one tap to add a fixed expense), "vs last month" in the summary, search across all months.
 - Quick text/voice entry: type or dictate "MTR 12" with the keyboard mic, and the form fills itself. Classification uses the user's past entries first, then a keyword table. It's free and uses no AI. The user turned down AI classification (Claude Haiku) for now; add it only if asked.
 - Look: "Don't Starve Together" mood, hand-drawn borders. Parchment in light mode, campfire night in dark mode, following the device setting.
@@ -54,7 +54,7 @@ Full approved plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - Later the Sheet had 1 entry (HK$12.5), so at least one real entry has been saved.
 
 ## v2 (2026-12-21)
-Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
+The plan was kept outside the repo.
 - What changed:
   - 입력 is voice-first: tap 🎙 and talk; the app sorts it into categories, and the user checks it and taps 기록하기. The manual form is behind "직접 입력".
   - The 불씨 character grows with spending against the monthly budget.
@@ -66,9 +66,9 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - Apps Script was redeployed as version 3 of the same deployment, so the URL is unchanged. API checks passed (config, idempotent add, favUpdate, validation), and the data was untouched.
 - The live site's self-check (`?test`) passes, and the PC browser loads real data from it.
 - Voice: the user reports that the mic and classification "all work" (2026-12-21). The device and the path (in-app or keyboard mic) weren't stated.
-- Word bank (2026-12-21): expanded for a Hong Kong resident starting office work (born 2002); the user approved the list in chat. It lives in `KEYWORDS` in index.html.
+- Word bank (2026-12-21): expanded for everyday Hong Kong spending; the user approved the list in chat. It lives in `KEYWORDS` in index.html.
   - Decisions: gym/PT/protein → 건강; sportswear → 쇼핑; books → 여가; courses/CFA → 기타; laundry/cleaning → 주거; tax paid → 기타.
-  - The user gets haircuts and is a Christian. Haircut words (이발, 머리 깎았어, 바버 …) → 쇼핑; church words (헌금, 십일조, 선교, 수련회, 셀모임, 교회, 예배 …) → the separate 헌금 category (🕊), added at the user's request. Code.gs `EXPENSE_CATS` includes 헌금; redeployed as version 4 of the same deployment.
+  - Haircut words (이발, 머리 깎았어, 바버 …) → 쇼핑; church words (헌금, 십일조, 선교, 수련회, 셀모임, 교회, 예배 …) → the separate 헌금 category (🕊), added at the user's request. Code.gs `EXPENSE_CATS` includes 헌금; redeployed as version 4 of the same deployment.
   - Real words made only of numeral syllables go in `NOT_NUMBERS` (currently 이사).
 - Calendar tab (2026-12-21, user's design choices): the tabs are 입력 · 달력 · 요약 · 세금. Each day cell shows that day's spending and gets darker the more was spent (square-root scale, so one rent day doesn't wash out the rest); a green dot marks income. Tapping a day shows that day's entries in a panel above the calendar; there's no popup, so tapping another day swaps it. The user changed this from a popup. Tap an entry to edit it, or use "＋ 이 날 기록". In the current month the panel starts on today. Weeks start on Sunday. The calendar shares the month with 요약.
 - Runs without the PC: the app is on GitHub Pages and the data is in Google. The PC is only needed for changes.
@@ -139,3 +139,15 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - 3.8.1: leaving the app (home screen, app switcher, lock) silences everything: on `visibilitychange` hidden / `pagehide` the ambience loops are stopped and the AudioContext is suspended; they are rebuilt on return. Nothing resumes audio while the page is hidden (including the end of a mic session). `navigator.audioSession.type = 'ambient'` where supported, so the app follows the silent switch and doesn't take over other apps' audio.
 - 3.8.2: first live OCR run. Drive's OCR puts each price on its own line below the item name, and the TOTAL amount a few lines below its label; the parser now pairs a name with the next price line first (skipping "2 @ 19.95" quantity notes) and only falls back to the two-column pairing when that finds fewer than two items. Apps Script: the Drive advanced service is enabled (that is what turns the Drive API on in the script's default Cloud project; without it the API call was refused) and the exported text is decoded as UTF-8. Redeployed as version 10 of the same deployment. Live check: an 11-line Wellcome test receipt read correctly, total matched (식비 207.4 · 쇼핑 87.8).
 - 3.8.3: smoother tab switches. Measured with a trace: opening a tab spent most of its time re-laying out and re-shaping all its Korean text, because hidden tabs used `display: none` (which throws their layout away). Hidden tabs now stay laid out, parked with `position: absolute; height: 0; visibility: hidden`, and the slide-in animation is on the active rule. Leaving 입력: layout 76 → 19 ms, text shaping 52 → 6 ms, the click handler 72 → 23 ms (desktop, unthrottled). The camp scene sits on its own layer (`will-change`) so the dimming and the sliding content don't repaint it, the scene only grows instead of resizing on every switch, and 복슬이 resumes its routine 320 ms after 입력 slides in.
+
+## 3.9.0 (2026-12-22): fixes from the v3.8.3 review
+An outside review (Opus 5.5, read-only, report kept locally as REVIEW-3.8.3.md) scored the app 6.1/10. Fixed:
+- Saving: every new entry keeps one id across retries (voice items, the manual form, receipt groups), so the server's "ignore an id I already have" really prevents duplicates. New entries go through an outbox (`addTx` / `flush`, `localStorage.outbox`): they show at once, are sent in order, stay queued when offline ("연결되면 보낼게") and are resent on `online`, on return to the app and on refresh. A refresh reply that is older than a save no longer drops that entry (queued or just-confirmed entries are merged back). Saving to favourites failing no longer reports the entry itself as failed. A double tap on a favourite counts once. `api()` has a 15 s timeout (90 s for OCR) and treats a non-JSON reply as "try later".
+- Deleting an automatic monthly entry is shared through the Sheet (`skip:auto-…` config keys; Code.gs allows them), so the other device doesn't add it back. Deleting an entry that came from a payment email also dismisses that email so it doesn't come back.
+- Readability: one dark palette on every device. In iPhone light mode the expense amounts, weekend numbers and warnings were dark red on the dark camp (about 1.1:1).
+- Voice: words after the last amount become an item asking for its amount ("점심 45 커피"); numbers with a counter (3잔, 7시, 2개 …) are not amounts; "12월 20일" sets the date; 오이/구이 are words.
+- Receipts: meta lines are recognised by how they start, so "COKE NO SUGAR" and "MEMBER PRICE MILK" are items; "TOTAL SAVINGS" is neither total nor item; "DISCOVERY" isn't a discount; one-character Chinese names and one-decimal prices are read.
+- A new version waits to reload until nothing is being typed or confirmed (or the app is in the background). The service worker keeps the push settings cache on updates.
+- Security: the speech bubble escapes its text; a Content-Security-Policy limits where the page can connect (Apps Script and Google Fonts only); the Sheet formula guard also covers "-", tab and CR. Personal details were removed from this README (they remain in git history).
+- Smaller: warnings also show as a toast (the bubble can be off screen), toasts are announced by VoiceOver, larger touch targets, reduced motion covers tab and month slides, the landscape stops animating behind other tabs, the ⚙ button has a backing, settings keep the old connection if the new one fails, editing from 달력 returns to 달력, income 기타 is selectable on the voice card, fonts can be cached offline.
+- Not done (ponytail): edits and deletes still need a connection; no automated CI run of `?test`; no tests for Code.gs parsing; lock scope in Code.gs scan; incremental sync.

@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e8d9b5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15110d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#15110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="가계부">
@@ -12,27 +11,18 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet" crossorigin>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'">
 <title>가계부</title>
 <style>
-/* Day = parchment, night = campfire. Follows the device's light/dark mode. */
+/* One dark campfire palette on every device (the camp scene is always behind the content). */
 :root {
-  --paper: #e8d9b5; --ink: #2b1d12; --line: #5a3f26; --chip: #f1e5c8;
-  --sel: #7a2e1e; --on-sel: #f1e5c8; --btn: #7a2e1e; --on-btn: #f1e5c8; --btn-line: #2b1d12;
-  --good: #4f6b3a; --bad: #7a2e1e; --glow: none;
-  --bg-img: radial-gradient(ellipse at center, transparent 55%, #8a6a3e88 100%),
-            repeating-linear-gradient(17deg, #0000 0 3px, #6b4a2a0d 3px 4px);
-  --c0: #7a2e1e; --c1: #4f6b3a; --c2: #a77b3c; --c3: #3e5a6b; --c4: #8c5a7a; --c5: #5a4a3a; --c6: #b08d57; --c7: #6b6b4a; --c8: #9a6a8a;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #15110d; --ink: #e9dcc0; --line: #8a7552; --chip: #241c14;
-    --sel: #c9a24a; --on-sel: #15110d; --btn: #241c14; --on-btn: #f0c35a; --btn-line: #c9a24a;
-    --good: #8fc47a; --bad: #e07a5a; --glow: 0 0 18px #f0a83a44;
-    --bg-img: radial-gradient(ellipse at 50% 20%, #3a2a1a 0%, transparent 70%),
-              repeating-linear-gradient(-23deg, #0000 0 3px, #ffffff06 3px 4px);
-    --c0: #c9a24a; --c1: #7a8f5a; --c2: #a5523a; --c3: #5a7f8f; --c4: #9a7aa0; --c5: #6b5d4a; --c6: #d8b878; --c7: #8a8a5a; --c8: #c08a9a;
-  }
+  --paper: #15110d; --ink: #e9dcc0; --line: #8a7552; --chip: #241c14;
+  --sel: #c9a24a; --on-sel: #15110d; --btn: #241c14; --on-btn: #f0c35a; --btn-line: #c9a24a;
+  --good: #8fc47a; --bad: #e07a5a; --glow: 0 0 18px #f0a83a44;
+  --bg-img: radial-gradient(ellipse at 50% 20%, #3a2a1a 0%, transparent 70%),
+            repeating-linear-gradient(-23deg, #0000 0 3px, #ffffff06 3px 4px);
+  --c0: #c9a24a; --c1: #7a8f5a; --c2: #a5523a; --c3: #5a7f8f; --c4: #9a7aa0; --c5: #6b5d4a; --c6: #d8b878; --c7: #8a8a5a; --c8: #c08a9a;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background-color: var(--paper); }
@@ -61,7 +51,8 @@ main { max-width: 480px; margin: 0 auto; }
 .field { display: flex; align-items: center; gap: 6px; padding: 10px 12px; min-height: 46px; --b: var(--chip); }
 .lbl { display: block; font-size: 15px; opacity: .75; }
 .small { font-size: 14px; opacity: .7; }
-.gear { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: 12px; width: 44px; height: 44px; font-size: 24px; opacity: .8; z-index: 6; }
+.gear { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: 12px; width: 44px; height: 44px; font-size: 24px; opacity: .85; z-index: 6;
+  border-radius: 50%; background: #15110d99; }
 
 /* 복슬이 camp: the 입력 tab sits on the camp's ground colour with the dark palette */
 .camp { position: fixed; inset: 0; z-index: 0; overflow: hidden;
@@ -72,6 +63,7 @@ body[data-view=add] .camp { position: absolute; bottom: auto; height: var(--page
 .camp::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .5s; pointer-events: none; will-change: opacity; }
 body:not([data-view=add]) .camp::after { opacity: .3; }
 body:not([data-view=add]) #camp :is(#back, #front, #actor, #seatFront, #bubble, #fx, #zzz, .coin) { visibility: hidden; }
+body:not([data-view=add]) #camp * { animation-play-state: paused !important; }
 main .view > * { pointer-events: auto; }
 .camp-space { height: var(--camp-space, 50vh); }
 html { background-color: var(--camp-ground, #1d1811); }
@@ -135,7 +127,7 @@ body {
 #camp .pop { animation: c-pop .9s ease-out forwards; } @keyframes c-pop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-40px); opacity: 0; } }
 #camp .zz { animation: c-zz 2.1s ease-out infinite; } @keyframes c-zz { from { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } to { opacity: 0; transform: translate(10px, -24px); } }
 #camp #actor.walking #bud { animation: c-walk .32s ease-in-out infinite; } @keyframes c-walk { 50% { transform: translateY(-6px) rotate(3deg); } }
-@media (prefers-reduced-motion: reduce) { #camp *, .mic { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #camp *, .mic, .view, .cal, #list { animation: none !important; transition: none !important; } }
 .meter { font-size: 15px; opacity: .85; margin: -2px 0 6px; }
 .bar { width: 180px; height: 8px; margin: 4px auto 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--bar, #f0b14a); transition: width .5s; }
@@ -149,7 +141,7 @@ body {
 .mic small { font-size: 13px; margin-top: 2px; }
 .mic.on { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.07); } }
-.langchip { display: block; margin: 0 auto 4px; padding: 1px 12px; min-height: 28px; font-size: 14px; --b: var(--chip); --r: 12px 6px 10px 7px; }
+.langchip { display: block; margin: 0 auto 4px; padding: 1px 14px; min-height: 40px; font-size: 14px; --b: var(--chip); --r: 12px 6px 10px 7px; }
 /* everything on the 입력 tab sits on one centre line; the receipt button hangs off the bottom right */
 /* three sets: meter (text + bar), mic (+ language), 직접 입력; the mic set sits halfway between the other two */
 #add { --set-gap: 26px; }
@@ -194,9 +186,9 @@ body {
 .items .amt input { font: inherit; width: 5ch; border-bottom: 2px dashed var(--line); }
 .items .ask { font-size: 15px; color: var(--bad); margin-top: 2px; }
 .mini { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 6px; }
-.mini button { font-size: 14px; padding: 2px 8px; min-height: 30px; --b: var(--paper); --r: 8px 4px 7px 5px; }
+.mini button { font-size: 14px; padding: 2px 8px; min-height: 40px; --b: var(--paper); --r: 8px 4px 7px 5px; }
 .mini button.on { --b: var(--sel); color: var(--on-sel); }
-.linkbtn { font-size: 16px; text-decoration: underline; opacity: .7; margin: 4px auto 10px; display: block; min-height: 32px; }
+.linkbtn { font-size: 16px; text-decoration: underline; opacity: .8; margin: 4px auto 10px; display: block; min-height: 40px; padding: 0 10px; }
 
 .favs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 2px 2px 6px; }
 .favs button { padding: 6px 12px; min-height: 40px; font-size: 16px; --bc: var(--line); --r: 14px 8px 12px 9px;
@@ -273,7 +265,7 @@ body {
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
 .cal .wd { font-size: 14px; opacity: .7; padding: 2px 0; }
 .cal .wd.sun, .cal .day.sun .n { color: var(--bad); }
-.cal .wd.sat, .cal .day.sat .n { color: #3e6a9a; }
+.cal .wd.sat, .cal .day.sat .n { color: #8ab4e0; }
 .cal .day { position: relative; min-height: 44px; padding: 3px 1px; border-radius: 8px 4px 7px 5px;
   border: 1.5px solid color-mix(in srgb, var(--line) 45%, transparent);
   background: color-mix(in srgb, var(--sel) var(--heat, 0%), transparent); }
@@ -284,7 +276,6 @@ body {
 .cal .day .a { display: block; font-size: 13px; line-height: 1.2; font-weight: 700; }
 .cal .day .dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
 .cal .blank { min-height: 54px; }
-@media (prefers-color-scheme: dark) { .cal .wd.sat, .cal .day.sat .n { color: #8ab4e0; } }
 .cal .day.picked { box-shadow: 0 0 0 3px var(--sel); }
 .daypanel { padding: 10px 12px; margin-bottom: 10px; --b: var(--chip); }
 .daypanel h2 { font: 28px/1 'East Sea Dokdo', cursive; margin: 2px 0 4px; font-weight: normal; }
@@ -491,7 +482,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
   <button data-view="sum">요약</button>
   <button data-view="tax">세금</button>
 </nav>
-<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script>
 // ---------- Categories and keyword table ----------
@@ -601,7 +592,7 @@ function koNum(t) {
   return seen ? total + sec + cur : null;
 }
 // Real words made only of numeral syllables; never turned into numbers ("이사" = moving, not 2·4).
-const NOT_NUMBERS = ['이사'];
+const NOT_NUMBERS = ['이사', '오이', '구이'];
 // Turns spoken numbers into digits. Whole words only, so "다이소" stays "다이소".
 function normalizeNumbers(text) {
   text = text.replace(/(\d+)\s*만\s*(\d+)\s*천/g, (m, a, b) => String(a * 10000 + b * 1000))
@@ -698,8 +689,16 @@ function parseSpeech(text, rows, today = todayStr()) {
     const at = t.toLowerCase().indexOf(w);
     if (at >= 0) { date = shiftDate(today, -n); t = t.slice(0, at) + ' ' + t.slice(at + w.length); break; }
   }
-  // Standalone numbers only, so "7-11" stays part of the memo.
-  const nums = [...t.matchAll(/(?<![\w.-])\d[\d,]*(?:\.\d+)?(?![\w.-])/g)];
+  // "12월 20일" is a date (last year's if that day hasn't come yet this year)
+  t = t.replace(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/, (m, mo, d) => {
+    let y = Number(today.slice(0, 4)); const md = `${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    if (`${y}-${md}` > today) y--;
+    if (Number(mo) >= 1 && Number(mo) <= 12 && Number(d) >= 1 && Number(d) <= 31) date = `${y}-${md}`;
+    return ' ';
+  });
+  // Standalone numbers only, so "7-11" stays part of the memo; a number with a counter ("3잔", "7시") is not an amount.
+  const COUNTERS = '잔|개|시|분|번|명|인분|병|캔|장|권|월|일|박|cups?|pcs|pieces?|bottles?|cans?';
+  const nums = [...t.matchAll(new RegExp(`(?<![\\w.-])\\d[\\d,]*(?:\\.\\d+)?(?![\\w.-])(?!\\s*(?:${COUNTERS})(?![a-z]))`, 'gi'))];
   const clean = s => s.replace(/\s+/g, ' ').replace(/^[,.\s]+|[,.\s]+$/g, '').trim().replace(EN_FILLER, ' ').replace(/\s+/g, ' ').trim();
   const make = (memo, amount) => {
     const c = categorize(memo, rows);
@@ -710,10 +709,13 @@ function parseSpeech(text, rows, today = todayStr()) {
   let from = 0;
   nums.forEach((m, i) => {
     let memo = clean(t.slice(from, m.index));
-    if (!memo && i === nums.length - 1) memo = clean(t.slice(m.index + m[0].length));
+    if (!memo && i === nums.length - 1) { memo = clean(t.slice(m.index + m[0].length)); from = t.length; }
+    else from = m.index + m[0].length;
     items.push(make(memo, Number(m[0].replace(/,/g, ''))));
-    from = m.index + m[0].length;
   });
+  // Words after the last amount are another item still missing its amount ("점심 45 커피" -> 커피 얼마?)
+  const tail = clean(t.slice(from));
+  if (tail && !/^(?:정도|쯤|요|이요|어치|짜리|씩|맞아|ok|okay)$/i.test(tail)) items.push(make(tail, 0));
   return { date, items };
 }
 
@@ -741,21 +743,24 @@ const SHOPS = [[/wellcome|惠康/i, 'Wellcome'], [/park ?n ?shop|百佳/i, 'PARK
 // What a line is remembered by: "WLCM FRESH MILK 2L" -> "WLCM FRESH MILK" (sizes and counts change, the product doesn't).
 const receiptKey = name => String(name).toUpperCase().replace(/\d+(?:\.\d+)?\s*(?:KG|G|ML|L|S|PK|P|PCS|X\d+)?(?![A-Z])/g, ' ')
   .replace(/[^A-Z\u4e00-\u9fff&]+/g, ' ').trim();
-const RC_SKIP = /\b(?:tel|date|time|receipt|cashier|member|change|cash|octopus|visa|master|card|payment|tender|subtotal|qty|thank|www|http|invoice|points|no)\b|電話|日期|時間|收據|收銀|會員|找續|現金|八達通|小計|多謝|積分|^#/i;
+// Meta lines are recognised by how they start, so products like "COKE NO SUGAR" or "MEMBER PRICE MILK" survive.
+const RC_SKIP = /^(?:tel|date|time|receipt|cashier|member\s*(?:no|card|id|#)|change|cash|octopus|visa|master|card|payment|tender|subtotal|qty|thank|www|http|invoice|points?|no\.?\s*:?\s*\d|#)\b|電話|日期|時間|收據|收銀|會員|找續|現金|八達通|小計|多謝|積分/i;
 const RC_TOTAL = /(?:^|\s)(?:total|合計|合计|總計|總數|總額|amount due|應付)/i;
-const RC_DISC = /disc|discount|coupon|優惠|折扣|折/i;
+const RC_NOT_TOTAL = /sub|saving|qty|items?\b|disc|point|pts/i;   // "TOTAL SAVINGS 3.00" is not the total
+const RC_DISC = /\bdisc(?:ount)?\b|\bcoupon\b|優惠|折扣/i;
 // OCR text -> { shop, total, lines: [[name, amount, category | 'disc' | null]] }. `learned` maps receiptKey -> category.
 function parseReceipt(text, learned = {}) {
   const shop = (SHOPS.find(([re]) => re.test(text)) || [, ''])[1];
-  const price = /(-?)\$?\s?(\d{1,5}(?:,\d{3})*\.\d{2})(-?)\s*[A-Z*]?$/;
+  const price = /(-?)\$?\s?(\d{1,5}(?:,\d{3})*\.\d{1,2})(-?)\s*[A-Z*]?$/;
   const body = [];
   let total = null;
   const rows = String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   for (let i = 0; i < rows.length; i++) {
     const l = rows[i], m = l.match(price);
-    if (RC_TOTAL.test(l) && !/sub/i.test(l)) {
+    if (RC_TOTAL.test(l) && RC_NOT_TOTAL.test(l)) { body.push(null); continue; }   // savings, item counts: neither total nor item
+    if (RC_TOTAL.test(l)) {
       // OCR often puts the amount a few lines below its label ("TOTAL" / "OCTOPUS" / "303.20").
-      const n = m || rows.slice(i + 1, i + 5).map(r => r.match(/^(-?)\$?\s?(\d{1,5}(?:,\d{3})*\.\d{2})$/)).find(Boolean);
+      const n = m || rows.slice(i + 1, i + 5).map(r => r.match(/^(-?)\$?\s?(\d{1,5}(?:,\d{3})*\.\d{1,2})$/)).find(Boolean);
       if (n) { total = Number(n[2].replace(/,/g, '')); break; }
       continue;
     }
@@ -763,7 +768,7 @@ function parseReceipt(text, learned = {}) {
     // "2 @ 19.95" is a quantity note; the line total follows it
     if (/^\d+\s*[@xX×]\s*\$?\d/.test(l) && !(m && /[@xX×].*\s\S*\d\.\d{2}\s+\S*\d\.\d{2}/.test(l))) { body.push({ qty: true }); continue; }
     const name = (m ? l.slice(0, m.index) : l).trim();
-    body.push({ name, amt: m ? Number(m[2].replace(/,/g, '')) * (m[1] || m[3] ? -1 : 1) : null, worded: /[A-Za-z一-鿿]{2,}/.test(name) });
+    body.push({ name, amt: m ? Number(m[2].replace(/,/g, '')) * (m[1] || m[3] ? -1 : 1) : null, worded: /[A-Za-z]{2,}|[一-鿿]/.test(name) });
   }
   // A name takes the price on its own line or the next price line ("CHICKEN BREAST" / "2 @ 19.95" / "39.90").
   let lines = [], stash = null;
@@ -1352,7 +1357,7 @@ function placeActor() {
 function drawActor() {
   const a = part('actor'); if (!a) return;
   a.innerHTML = `<g id="bud">${buddy(stage, act.pose, act.look)}</g><g id="item">${act.item}</g><rect x="20" y="40" width="160" height="170" fill="transparent" data-act="buddy"/>`;
-  part('bubble').innerHTML = sayText ? (() => { const w = Math.max(70, sayText.length * 14 + 28); return `<rect x="${-w / 2}" y="-34" width="${w}" height="36" rx="18" fill="#fff" stroke="#0002"/><path d="M-8 1 L0 11 L8 1 Z" fill="#fff"/><text y="-9" text-anchor="middle" font-family="Nanum Pen Script" font-size="25" fill="#222">${sayText}</text>`; })() : '';
+  part('bubble').innerHTML = sayText ? (() => { const w = Math.max(70, sayText.length * 14 + 28); return `<rect x="${-w / 2}" y="-34" width="${w}" height="36" rx="18" fill="#fff" stroke="#0002"/><path d="M-8 1 L0 11 L8 1 Z" fill="#fff"/><text y="-9" text-anchor="middle" font-family="Nanum Pen Script" font-size="25" fill="#222">${esc(sayText)}</text>`; })() : '';
   placeActor(); renderWorld();
 }
 function say(text, ms = 2600) { sayText = text; drawActor(); clearTimeout(sayTimer); if (ms) sayTimer = setTimeout(() => { sayText = ''; drawActor(); }, ms); }
@@ -1616,6 +1621,17 @@ function selfTest() {
   eq(ps('MTR역 십이'), [T, [['MTR 역', 12, 'expense', '교통', false]]], 'mtr glued to 역');
   eq(ps('a21 버스 40')[1][0][0], 'a21 버스', 'a21 stays one word');
   eq(ps('subway 15')[1][0][3], '교통', 'en subway');
+  // review fixes (3.9.0)
+  eq(ps('점심 45 커피'), [T, [['점심', 45, 'expense', '식비', false], ['커피', 0, 'expense', '식비', false]]], 'words after the last amount become an item without an amount');
+  eq(ps('커피 3잔 15'), [T, [['커피 3잔', 15, 'expense', '식비', false]]], 'a counted number is not the amount');
+  eq(ps('7시 저녁 80'), [T, [['7시 저녁', 80, 'expense', '식비', false]]], 'a time is not the amount');
+  eq(ps('12월 20일 점심 50'), ['2026-12-20', [['점심', 50, 'expense', '식비', false]]], 'month and day set the date');
+  eq(ps('12월 25일 선물 300')[0], '2025-12-25', 'a day still ahead this year means last year');
+  eq(ps('오이 5')[1].map(i => i.slice(0, 2)), [['오이', 5]], '오이 is a cucumber, not 5·2');
+  eq(ps('커피 30 정도'), [T, [['커피', 30, 'expense', '식비', false]]], 'filler after the amount is not an item');
+  const rr = parseReceipt('WELLCOME\nCOCA COLA NO SUGAR 2L 15.90\nMEMBER PRICE MILK 20.00\nDISCOVERY CHIPS 12.00\n菜 8.00\nWATER 1.5L 8.5\nTOTAL SAVINGS 3.00\nTOTAL 64.40');
+  eq([rr.total, rr.lines.map(l => [l[0], l[1], l[2]])], [64.4, [['COCA COLA NO SUGAR 2L', 15.9, '식비'], ['MEMBER PRICE MILK', 20, '식비'], ['DISCOVERY CHIPS', 12, '식비'], ['菜', 8, null], ['WATER 1.5L', 8.5, '식비']]],
+    'receipt: product names with NO/MEMBER/DISC, one-character names, one-decimal prices, TOTAL SAVINGS');
   // receipts
   const RC1 = `WELLCOME 惠康\nTel: 2345 6789\n2026-12-22 18:03\nWLCM FRESH MILK 2L 32.90\nFREE RANGE EGGS 10S 28.90\nCHICKEN BREAST\n 2 @ 19.95 39.90\nTEMPO TOILET ROLL 10PK 32.90 A\nCOLGATE FLUORIDE TOOTHPASTE 18.90\nMYSTERY THING 21.50\nBONUS DISC -8.00\nSUBTOTAL 167.10\nTOTAL 167.10\nOCTOPUS 167.10\nTHANK YOU`;
   const r1 = parseReceipt(RC1);
@@ -1734,7 +1750,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.8.3';
+const APP_VERSION = '3.9.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1752,23 +1768,67 @@ data.config ||= {};
 const form = { type: 'expense', category: '', editing: null };
 let month = todayStr().slice(0, 7);
 
-async function api(body) {
+// Errors marked `network` mean "try again later" (no signal, timeout, a Google error page instead of JSON).
+async function api(body, ms = 15000) {
   const url = localStorage.url, token = localStorage.token;
   if (!url) throw new Error('설정에서 주소를 넣어줘');
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token, ...body }) });
-  const out = await res.json();
+  const net = msg => Object.assign(new Error(msg), { network: true });
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+  let res, out;
+  try { res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token, ...body }), signal: ctl.signal }); }
+  catch (e) { throw net(ctl.signal.aborted ? '응답이 너무 늦어' : '연결이 안 돼'); }
+  finally { clearTimeout(timer); }
+  try { out = await res.json(); } catch (e) { throw net(`서버 응답이 이상해 (${res.status})`); }
   if (out.error) throw new Error(out.error === 'unauthorized' ? '토큰이 틀렸어' : out.error);
   return out;
 }
+
+// --- New entries: shown at once, kept in an outbox until the Sheet has them, sent in order ---
+// An entry keeps its id across retries and the server ignores an id it already has, so resending never duplicates.
+// ponytail: only new entries are queued; edits and deletes still need a connection.
+const outbox = () => { try { return JSON.parse(localStorage.outbox || '[]'); } catch (e) { return []; } };
+const setOutbox = list => { localStorage.outbox = JSON.stringify(list); };
+const sentAt = new Map();   // id -> when the server confirmed it (this session), so a slower refresh can't drop it
+function addTx(tx) {
+  if (!data.tx.some(x => x.id === tx.id)) data.tx.push(tx);
+  setOutbox(outbox().filter(t => t.id !== tx.id).concat(tx));
+  persist();
+  return flush();
+}
+let flushing = null;
+function flush() {
+  // the reset happens after the assignment, even when there is nothing to send
+  if (!flushing) flushing = sendOutbox().finally(() => { flushing = null; persist(); });
+  return flushing;
+}
+async function sendOutbox() {
+  if (!localStorage.url) return false;
+  // re-read each time: entries saved while this runs are sent in the same pass
+  for (let tx; (tx = outbox()[0]);) {
+    try { await api({ action: 'add', tx }); sentAt.set(tx.id, Date.now()); }
+    catch (e) {
+      if (!/^(bad |missing id)/.test(e.message)) return false;   // offline or busy: keep it for later
+      data.tx = data.tx.filter(x => x.id !== tx.id); toast('저장 거절됨: ' + e.message);
+    }
+    setOutbox(outbox().filter(t => t.id !== tx.id));
+  }
+  return true;
+}
+const queuedNote = sent => sent ? '' : ' · 연결되면 보낼게';
+addEventListener('online', () => flush());
 function persist() { localStorage.cache = JSON.stringify(data); render(); }
 let refreshing = false;
 async function refresh() {
   if (!localStorage.url || refreshing) return;
   refreshing = true;
+  const t0 = Date.now();
   try {
+    await flush();
     const fresh = await api({ action: 'list' });
     if (!Array.isArray(fresh.tx)) throw new Error('목록을 못 받았어');   // never replace good data with a broken reply
-    data = normalize(fresh); persist();
+    const have = new Set(fresh.tx.map(t => t.id)), queued = new Set(outbox().map(t => t.id));
+    const keep = data.tx.filter(t => !have.has(t.id) && (queued.has(t.id) || (sentAt.get(t.id) || 0) >= t0));
+    data = normalize(fresh); data.tx.push(...keep); persist();
     await runAutos();
     // Check the mailbox for new payments at most every 15 minutes (the nightly job also does it).
     if (Date.now() - Number(localStorage.lastScan || 0) > 15 * 60 * 1000) {
@@ -1822,6 +1882,7 @@ function drawBuddy() {
     : `이번 달 HK$ ${fmt(spent)} 씀 · ⚙에서 한 달 예산을 정해줘`;
 }
 // face/anim are kept for the callers' sake; 복슬이's face follows the budget stage.
+function warn(line) { setMood('worried', line, 'shock'); toast(line); }
 function setMood(face, line, anim = 'happy', ms = 2400, pose) { Camp.react(line, ms, pose || (face === 'worried' || face === 'panic' ? 'wipe' : null)); }
 function greet() {
   const { budget, idle } = buddyState(), waiting = (data.pending || []).length;
@@ -1902,12 +1963,12 @@ function heard(text) {
 function renderPending() {
   const its = pending.items;
   $('confirm').hidden = !its.length;
-  const choices = [...CATS.expense.map(c => ['expense', ...c]), ['income', ...CATS.income[0]]];
+  const choices = [...CATS.expense.map(c => ['expense', ...c]), ...CATS.income.map(c => ['income', ...c])];
   $('items').innerHTML = its.map((it, i) => `<li class="rough">
       <div class="what">${ICON[it.category] || ''} ${esc(it.memo || it.category)}${pending.date !== todayStr() ? ` <span class="small">· ${pending.date.slice(5).replace('-', '/')}</span>` : ''}</div>
       <div class="amt">HK$ ${it.noAmount ? `<input inputmode="decimal" data-amt="${i}" placeholder="?" aria-label="금액">` : fmt(it.amount)}</div>
       ${it.noAmount ? '<div class="ask">얼마였어?</div>' : it.unknown ? `<div class="ask">"${esc(it.memo || '이거')}"는 뭐였어? 골라주면 다음부턴 알아서 할게</div>` : ''}
-      <div class="mini">${choices.map(([t, c, ic]) => `<button class="rough${c === it.category && t === it.type ? ' on' : ''}" data-i="${i}" data-t="${t}" data-c="${c}"><i>${ic}</i>${c}</button>`).join('')}</div>
+      <div class="mini">${choices.map(([t, c, ic]) => `<button class="rough${c === it.category && t === it.type ? ' on' : ''}" data-i="${i}" data-t="${t}" data-c="${c}"><i>${ic}</i>${t === 'income' && c === '기타' ? '기타수입' : c}</button>`).join('')}</div>
     </li>`).join('');
 }
 $('items').addEventListener('click', e => {
@@ -1923,25 +1984,19 @@ $('items').addEventListener('input', e => {
 });
 async function saveAll() {
   const its = pending.items;
-  if (its.some(i => !(i.amount > 0))) return setMood('worried', '금액 없는 게 있어!', 'shock');
+  if (its.some(i => !(i.amount > 0))) return warn('금액 없는 게 있어!');
   const before = buddyState();
   $('saveAll').disabled = true;
-  const saved = [];
   try {
+    let sent = true;
     for (const it of its) {
-      const tx = { id: uuid(), date: pending.date, type: it.type, amount: it.amount, category: it.category, memo: it.memo, createdAt: new Date().toISOString() };
-      await api({ action: 'add', tx });
-      data.tx.push(tx); saved.push(it);
+      const tx = { id: it.id || (it.id = uuid()), date: pending.date, type: it.type, amount: it.amount, category: it.category, memo: it.memo, createdAt: new Date().toISOString() };
+      sent = await addTx(tx);
     }
     pending = { date: todayStr(), items: [] };
     renderPending(); $('says').textContent = ''; $('typed').value = ''; $('typebox').hidden = true;
-    persist(); toast(`기록됨 · ${saved.length}건`);
-    reactToSave(saved, before);
-  } catch (e) {
-    // Keep what wasn't saved on screen so nothing is lost.
-    pending.items = its.filter(i => !saved.includes(i)); renderPending();
-    if (saved.length) persist();
-    toast('저장 실패: ' + e.message);
+    toast(`기록됨 · ${its.length}건` + queuedNote(sent));
+    reactToSave(its, before);
   } finally { $('saveAll').disabled = false; }
 }
 
@@ -1974,7 +2029,7 @@ function setType(t) {
   renderForm();
 }
 function resetForm() {
-  Object.assign(form, { type: 'expense', category: '', editing: null });
+  Object.assign(form, { type: 'expense', category: '', editing: null, newId: null, from: null });
   $('amount').value = $('memo').value = '';
   $('date').value = todayStr(); $('asFav').checked = false;
   renderForm();
@@ -1985,33 +2040,35 @@ function fill(o) {
   renderForm();
 }
 function edit(tx) {
-  form.editing = tx;
+  form.editing = tx; form.from = document.body.dataset.view;   // go back there after saving or cancelling
   fill(tx); $('manual').hidden = false; show('add');
   $('manual').scrollIntoView({ behavior: 'smooth' });
 }
 async function save() {
   const amount = parseFloat(String($('amount').value).replace(/,/g, ''));
-  if (!(amount > 0)) return setMood('worried', '금액부터 알려줘!', 'shock');
-  if (!form.category) return setMood('worried', '카테고리 골라줘!', 'shock');
+  if (!(amount > 0)) return warn('금액부터 알려줘!');
+  if (!form.category) return warn('카테고리 골라줘!');
   const old = form.editing, before = buddyState();
-  const tx = { id: old ? old.id : uuid(), date: $('date').value || todayStr(), type: form.type, amount,
+  const tx = { id: old ? old.id : (form.newId || (form.newId = uuid())), date: $('date').value || todayStr(), type: form.type, amount,
     category: form.category, memo: $('memo').value.trim(), createdAt: old ? old.createdAt : new Date().toISOString() };
+  const asFav = $('asFav').checked;
   $('save').disabled = true;
   try {
-    await api({ action: old ? 'update' : 'add', tx });
-    data.tx = data.tx.filter(x => x.id !== tx.id).concat(tx);
-    if ($('asFav').checked) {
+    let sent = true;
+    if (old) { await api({ action: 'update', tx }); data.tx = data.tx.filter(x => x.id !== tx.id).concat(tx); persist(); }
+    else sent = await addTx(tx);
+    toast(`${old ? '수정됨' : '기록됨'} · HK$${fmt(amount)} ${tx.category}` + queuedNote(sent));
+    const back = form.from;
+    resetForm(); $('manual').hidden = true;
+    if (old) show(back || 'sum'); else reactToSave([tx], before);
+    if (asFav) {
       const label = prompt('즐겨찾기 이름', tx.memo || tx.category);
       if (label) {
         const fav = { id: uuid(), label: label.trim(), type: tx.type, amount: tx.amount, category: tx.category, memo: tx.memo, day: '' };
-        await api({ action: 'favAdd', fav });
-        data.fav.push(fav);
+        try { await api({ action: 'favAdd', fav }); data.fav.push(fav); persist(); }
+        catch (e) { toast('기록은 됐어. 즐겨찾기만 실패: ' + e.message); }
       }
     }
-    persist();
-    toast(`${old ? '수정됨' : '기록됨'} · HK$${fmt(amount)} ${tx.category}`);
-    resetForm(); $('manual').hidden = true;
-    if (old) show('sum'); else reactToSave([tx], before);
   } catch (e) {
     toast('저장 실패: ' + e.message); // the form keeps its values so nothing is lost
   } finally {
@@ -2022,15 +2079,21 @@ function rememberSkip(id) {
   if (!String(id).startsWith('auto-')) return;
   const skip = JSON.parse(localStorage.autoSkip || '[]');
   skip.push(id); localStorage.autoSkip = JSON.stringify(skip.slice(-50));
+  // ...and in the Sheet, so the other device doesn't add it back
+  data.config['skip:' + id] = 1;
+  api({ action: 'setConfig', key: 'skip:' + id, value: 1 }).catch(() => {});
 }
+const autoSkips = () => JSON.parse(localStorage.autoSkip || '[]').concat(Object.keys(data.config).filter(k => k.startsWith('skip:')).map(k => k.slice(5)));
 async function del() {
   const tx = form.editing;
   if (!tx || !confirm(`${tx.category} HK$${fmt(tx.amount)} 기록을 지울까?`)) return;
   try {
-    await api({ action: 'delete', id: tx.id });
+    if (outbox().some(t => t.id === tx.id)) setOutbox(outbox().filter(t => t.id !== tx.id));
+    else await api({ action: 'delete', id: tx.id });
+    if (String(tx.id).startsWith('gm-')) api({ action: 'pendingDismiss', id: tx.id }).catch(() => {});
     rememberSkip(tx.id);
     data.tx = data.tx.filter(x => x.id !== tx.id); persist();
-    resetForm(); $('manual').hidden = true; show('sum'); toast('삭제됨');
+    const back = form.from; resetForm(); $('manual').hidden = true; show(back || 'sum'); toast('삭제됨');
   } catch (e) { toast('삭제 실패: ' + e.message); }
 }
 
@@ -2038,18 +2101,22 @@ async function del() {
 function renderFavs() {
   $('favs').innerHTML = data.fav.map(f => `<button class="rough" data-fav="${esc(f.id)}">${ICON[f.category] || ''} ${esc(f.label)} ${fmt(f.amount)}</button>`).join('');
 }
+let lastQuick = { id: '', at: 0 };
 async function quickAdd(f) {
+  // a double tap on the same chip counts once
+  if (lastQuick.id === f.id && Date.now() - lastQuick.at < 1500) return;
+  lastQuick = { id: f.id, at: Date.now() };
   const before = buddyState();
   const tx = { id: uuid(), date: todayStr(), type: f.type, amount: f.amount, category: f.category, memo: f.memo || f.label, createdAt: new Date().toISOString() };
-  try {
-    await api({ action: 'add', tx });
-    data.tx.push(tx); persist();
-    reactToSave([tx], before);
-    toast(`기록됨 · ${f.label} HK$${fmt(f.amount)}`, '되돌리기', async () => {
-      try { await api({ action: 'delete', id: tx.id }); data.tx = data.tx.filter(x => x.id !== tx.id); persist(); toast('되돌림'); }
-      catch (e) { toast('되돌리기 실패: ' + e.message); }
-    });
-  } catch (e) { toast('저장 실패: ' + e.message); }
+  const sent = await addTx(tx);
+  reactToSave([tx], before);
+  toast(`기록됨 · ${f.label} HK$${fmt(f.amount)}` + queuedNote(sent), '되돌리기', async () => {
+    try {
+      if (outbox().some(t => t.id === tx.id)) setOutbox(outbox().filter(t => t.id !== tx.id));
+      else await api({ action: 'delete', id: tx.id });
+      data.tx = data.tx.filter(x => x.id !== tx.id); persist(); toast('되돌림');
+    } catch (e) { toast('되돌리기 실패: ' + e.message); }
+  });
 }
 async function delFav(f) {
   if (!confirm(`즐겨찾기 "${f.label}"를 지울까?`)) return;
@@ -2073,15 +2140,10 @@ async function runAutos() {
   if (autosRunning) return;
   autosRunning = true;
   try {
-    const due = dueAutos(data.fav, data.tx, todayStr(), JSON.parse(localStorage.autoSkip || '[]'));
+    const due = dueAutos(data.fav, data.tx, todayStr(), autoSkips());
     if (!due.length) return;
     const before = buddyState();
-    for (const a of due) {
-      const tx = { ...a, createdAt: new Date().toISOString() };
-      await api({ action: 'add', tx }); // the server ignores it if another device already added it
-      if (!data.tx.some(x => x.id === tx.id)) data.tx.push(tx);
-    }
-    persist();
+    for (const a of due) await addTx({ ...a, createdAt: new Date().toISOString() }); // the server ignores it if another device already added it
     toast('자동 기록 · ' + due.map(a => `${a.memo} HK$${fmt(a.amount)}`).join(', '));
     reactToSave(due, before);
   } catch (e) { toast('자동 기록 실패: ' + e.message); }
@@ -2197,11 +2259,10 @@ $('pendList').addEventListener('click', async e => {
       await api({ action: 'pendingDismiss', id });
     } else {
       const g = e2.picked ? { type: e2.type, category: e2.category } : categorize(e2.memo, data.tx);
-      if (!g) { b.disabled = false; return setMood('worried', '카테고리 하나만 골라줘!', 'shock'); }
+      if (!g) { b.disabled = false; return warn('카테고리 하나만 골라줘!'); }
       const before = buddyState();
       const tx = { id, date: p.date, type: g.type, amount: p.amount, category: g.category, memo: (e2.memo || '').trim() || p.memo || p.source, createdAt: new Date().toISOString() };
-      await api({ action: 'add', tx });
-      data.tx.push(tx);
+      await addTx(tx);
       reactToSave([tx], before);
     }
     data.pending = data.pending.filter(x => x.id !== id);
@@ -2345,10 +2406,10 @@ $('camFile').onchange = async e => {
   $rc.innerHTML = `<div class="scan"><img src="${url}" alt=""><div class="beam"></div></div><div class="says">영수증 읽는 중…</div>`;
   setMood('happy', '영수증 읽는 중… 잠깐만!', 'happy', 8000, 'wave'); Sound.play('zip');
   try {
-    const { text } = await api({ action: 'ocr', image: await receiptJpeg(file) });
+    const { text } = await api({ action: 'ocr', image: await receiptJpeg(file) }, 90000);
     const r = parseReceipt(text || '', rcLearned());
     if (!r.lines.length) throw new Error('글자를 못 찾았어');
-    rcp = { ...r, open: {}, moving: null };
+    rcp = { ...r, open: {}, moving: null, ids: {} };
     renderReceipt();
     const unk = r.lines.filter(l => !l[2]).length;
     setMood(unk ? 'worried' : 'happy', unk ? `${unk}개는 처음 보는 거야. 뭐였어?` : `${r.lines.length}개 다 읽었어! 맞지?`, unk ? '' : 'happy', 4000, unk ? null : 'cheer');
@@ -2398,25 +2459,20 @@ $('rc').addEventListener('click', async e => {
   else if (t.id === 'rcCancel') { rcp = null; $('rc').hidden = true; $('rc').innerHTML = ''; }
   else if (t.id === 'rcSave') {
     t.disabled = true;
-    const before = buddyState(), saved = [], name = (rcp.shop || '') + ' 영수증';
-    try {
-      for (const g of receiptGroups(rcp.lines)) {
-        if (g.amount <= 0) continue;
-        const tx = { id: uuid(), date: todayStr(), type: 'expense', amount: g.amount, category: g.category, memo: `${name.trim()} (${g.lines.length})`, createdAt: new Date().toISOString() };
-        await api({ action: 'add', tx });
-        data.tx.push(tx); saved.push(tx); g.done = true;
-      }
-      const learned = rcLearned();
-      for (const l of rcp.lines) if (l[2] && l[2] !== 'disc') learned[receiptKey(l[0])] = l[2];
-      localStorage.rcLearn = JSON.stringify(learned);
-      rcp = null; $('rc').hidden = true; $('rc').innerHTML = '';
-      persist(); toast(`기록됨 · ${name.trim()} ${saved.length}건`);
-      reactToSave(saved, before);
-    } catch (err) {
-      // Groups already saved are dropped from the card so a retry doesn't save them twice.
-      if (saved.length) { const done = new Set(saved.map(x => x.category)); rcp.lines = rcp.lines.filter(l => !done.has(l[2])); persist(); renderReceipt(); }
-      toast('저장 실패: ' + err.message); t.disabled = false;
+    const before = buddyState(), saved = [], name = ((rcp.shop || '') + ' 영수증').trim();
+    let sent = true;
+    for (const g of receiptGroups(rcp.lines)) {
+      if (g.amount <= 0) continue;
+      const tx = { id: rcp.ids[g.category] || (rcp.ids[g.category] = uuid()), date: todayStr(), type: 'expense', amount: g.amount, category: g.category,
+        memo: `${name} (${g.lines.length})`, createdAt: new Date().toISOString() };
+      sent = await addTx(tx); saved.push(tx);
     }
+    const learned = rcLearned();
+    for (const l of rcp.lines) if (l[2] && l[2] !== 'disc') learned[receiptKey(l[0])] = l[2];
+    localStorage.rcLearn = JSON.stringify(learned);
+    rcp = null; $('rc').hidden = true; $('rc').innerHTML = '';
+    toast(`기록됨 · ${name} ${saved.length}건` + queuedNote(sent));
+    reactToSave(saved, before);
   }
 });
 $('micLang').onclick = () => {
@@ -2434,7 +2490,7 @@ $('cats').addEventListener('click', e => { const b = e.target.closest('button');
 $('amount').addEventListener('input', sizeAmount);
 $('save').onclick = save;
 $('del').onclick = del;
-$('cancel').onclick = () => { resetForm(); $('manual').hidden = true; show('sum'); };
+$('cancel').onclick = () => { const back = form.from; resetForm(); $('manual').hidden = true; show(back || 'sum'); };
 // Change month (arrows or a sideways swipe): the month's content slides in from the side it came from.
 function changeMonth(delta) {
   month = shiftMonth(month, delta); renderSum(); renderCal(); Sound.play('tab');
@@ -2465,10 +2521,15 @@ $('dayAdd').onclick = () => { const d = pickedDay; resetForm(); $('date').value 
 $('q').addEventListener('input', renderSum);
 $('list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) edit(data.tx.find(x => String(x.id) === b.dataset.id)); });
 $('test').onclick = async () => {
+  const old = { url: localStorage.url, token: localStorage.token };
   localStorage.url = $('url').value.trim(); localStorage.token = $('token').value.trim();
   $('status').textContent = '확인 중…';
-  try { const fresh = await api({ action: 'list' }); if (!Array.isArray(fresh.tx)) throw new Error('목록을 못 받았어'); data = normalize(fresh); persist(); renderSettings(); shareConfigWithWorker(); $('status').textContent = `✓ 연결됨 (기록 ${data.tx.length}건)`; }
-  catch (e) { $('status').textContent = '✗ ' + e.message; }
+  try { const fresh = await api({ action: 'list' }); if (!Array.isArray(fresh.tx)) throw new Error('목록을 못 받았어'); data = normalize(fresh); persist(); renderSettings(); shareConfigWithWorker(); flush(); $('status').textContent = `✓ 연결됨 (기록 ${data.tx.length}건)`; }
+  catch (e) {
+    // keep the connection that worked before
+    for (const k of ['url', 'token']) old[k] ? (localStorage[k] = old[k]) : localStorage.removeItem(k);
+    $('status').textContent = '✗ ' + e.message + (old.url ? ' · 이전 연결 유지' : '');
+  }
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); Camp.tick(); } });
 setInterval(Camp.tick, 5 * 60000);
@@ -2504,8 +2565,15 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
   });
   // a new worker took over while the app was open: reload once so the page matches it
+  // If something is being typed or confirmed, wait until the app goes to the background.
   let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } });
+  const busy = () => pending.items.length || rcp || !$('manual').hidden || rec;
+  const reloadNow = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!navigator.serviceWorker.controller || reloaded) return;
+    if (!busy()) return reloadNow();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) reloadNow(); });
+  });
 }
 </script>
 </body>
