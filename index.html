@@ -425,7 +425,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     </div>
     <div class="rough totals" id="sumTotals">
       <div><span class="lbl">수입</span><span class="big inc" id="tInc"></span></div>
-      <div><span class="lbl">지출</span><span class="big exp" id="tExp"></span><span class="small" id="tCmp"></span></div>
+      <div><span class="lbl">지출</span><span class="big exp" id="tExp"></span></div>
       <div><span class="lbl">잔액</span><span class="big" id="tBal"></span></div>
     </div>
     <div class="chart" id="sumChart"><div class="donut" id="donut"></div><ul class="legend" id="legend"></ul></div>
@@ -889,6 +889,13 @@ function pace(expense, month, today, first = '') {
   if (gone < 1 || !expense) return null;
   const avg = round2(expense / gone);
   return { avg, projected: now ? Math.round(avg * days) : null };
+}
+// For the current month with a budget: what's left and how much per remaining day (today included).
+function budgetPlan(budget, expense, month, today) {
+  if (!(budget > 0) || !today.startsWith(month)) return null;
+  const [y, m] = month.split('-').map(Number), daysLeft = new Date(Date.UTC(y, m, 0)).getUTCDate() - Number(today.slice(8)) + 1;
+  const left = round2(budget - expense);
+  return { left, daysLeft, perDay: left > 0 ? Math.floor(left / daysLeft) : 0 };
 }
 // Pie fill for {category: amount}; colours follow the month's ranking so a category looks the same everywhere.
 const donutFill = (byCat, color) => {
@@ -1834,6 +1841,8 @@ function selfTest() {
 
   // Emailed payments
   const pend = { id: 'gm-1', date: '2026-12-05', type: 'expense', amount: 45.5, memo: '' };
+  eq([budgetPlan(3000, 1000, '2026-12', '2026-12-22'), budgetPlan(3000, 3100, '2026-12', '2026-12-22'), budgetPlan(3000, 10, '2026-11', '2026-12-22'), budgetPlan(0, 10, '2026-12', '2026-12-22')],
+    [{ left: 2000, daysLeft: 10, perDay: 200 }, { left: -100, daysLeft: 10, perDay: 0 }, null, null], 'budget left per remaining day');
   eq([spendGroups([{ type: 'expense', memo: '저녁', category: '식비', amount: 45 }, { type: 'expense', memo: '저녁', category: '식비', amount: 59.5 },
       { type: 'expense', memo: '7-Eleven 영수증 (3)', category: '식비', amount: 5 }, { type: 'income', memo: '저녁', category: '기타', amount: 9 }]),
       pace(300, '2026-12', '2026-12-10'), pace(300, '2026-11', '2026-12-10'), pace(300, '2027-01', '2026-12-10'), pace(300, '2026-12', '2026-12-10', '2026-12-09')],
@@ -1857,7 +1866,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.10.0';
+const APP_VERSION = '3.11.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2273,12 +2282,12 @@ async function runAutos() {
 function renderSum() {
   const [y, m] = month.split('-');
   $('monthLabel').textContent = `${y}년 ${Number(m)}월`;
-  const cur = summarize(data.tx, month), prev = summarize(data.tx, shiftMonth(month, -1));
+  const today = todayStr(), now = today.startsWith(month), cur = summarize(data.tx, month);
+  const prev = summarize(now ? data.tx.filter(x => x.date.slice(8) <= today.slice(8)) : data.tx, shiftMonth(month, -1));
   const cmp = compare(cur, prev);
   const sign = p => p === null ? '' : (p > 0 ? '+' : '') + p + '%';
   $('tInc').textContent = 'HK$ ' + fmt(cur.income);
   $('tExp').textContent = 'HK$ ' + fmt(cur.expense);
-  $('tCmp').textContent = cmp.expense === null ? '' : `지난달보다 ${sign(cmp.expense)}`;
   $('tBal').textContent = 'HK$ ' + fmt(cur.balance);
   $('tBal').className = 'big ' + (cur.balance < 0 ? 'exp' : 'inc');
 
@@ -2289,7 +2298,7 @@ function renderSum() {
     const budgetLine = b ? `<small class="${v > b ? 'over' : ''}">${fmt(v)} / ${fmt(b)} · ${catBudgetText(v, b)}</small>`
       + `<div class="bar" style="--bar:${v > b ? 'var(--bad)' : `var(--c${i % 9})`}"><i style="width:${Math.min(100, v / b * 100)}%"></i></div>` : '';
     return `<li data-q="${esc(c)}"><span class="sw" style="background:var(--c${i % 9})"></span>${ICON[c] || ''} ${esc(c)} · <b>${fmt(v)}</b>`
-      + `<small>${share < 0.01 ? '<1' : Math.round(share * 100)}%${d === null ? '' : ` · 지난달보다 ${sign(d)}`}</small>${budgetLine}</li>`;
+      + `<small>${share < 0.01 ? '<1' : Math.round(share * 100)}%${d === null ? '' : ` · 지난달 ${sign(d)}`}</small>${budgetLine}</li>`;
   }).join('');
 
   const q = $('q').value.trim();
@@ -2302,16 +2311,24 @@ function renderSum() {
   }
   if (!q) {
     // no search: where the month's money went, not every entry (tap a row to see its entries)
-    const p = pace(cur.expense, month, todayStr(), data.tx.reduce((a, x) => !a || x.date < a ? x.date : a, '')), groups = spendGroups(cur.rows).slice(0, 8);
+    const p = pace(cur.expense, month, today, data.tx.reduce((a, x) => !a || x.date < a ? x.date : a, '')), groups = spendGroups(cur.rows).slice(0, 8);
+    const budget = Number(data.config.budget) || 0, plan = budgetPlan(budget, cur.expense, month, today);
     const byDay = {};
     for (const x of cur.rows) if (x.type === 'expense') byDay[x.date] = round2((byDay[x.date] || 0) + x.amount);
     const [bigDay, bigAmt] = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0] || [];
-    $('list').innerHTML = groups.length ? (p ? `<li class="insight">하루 평균 <b>HK$ ${fmt(p.avg)}</b>${p.projected ? ` · 이 속도면 이달 <b>HK$ ${fmt(p.projected)}</b>` : ''}`
-      + (bigDay ? `<small>제일 많이 쓴 날 ${Number(bigDay.slice(5, 7))}/${Number(bigDay.slice(8))} · HK$ ${fmt(bigAmt)}</small>` : '') + '</li>' : '')
-      + '<li class="lh">어디에 많이 썼나 · 누르면 기록 보기</li>'
+    const head = plan ? (plan.left > 0 ? `남은 ${plan.daysLeft}일 · 하루 <b>HK$ ${fmt(plan.perDay)}</b>까지 써도 돼` : `예산에서 <b class="exp">HK$ ${fmt(-plan.left)}</b> 넘었어`)
+      : budget ? `예산 HK$ ${fmt(budget)} · <b class="${cur.expense > budget ? 'exp' : 'inc'}">${catBudgetText(cur.expense, budget)}</b>`
+      : now ? '⚙에서 한 달 예산을 정하면 하루에 쓸 돈을 알려줄게' : '';
+    const proj = p?.projected, vs = proj && budget ? ` · 예산보다 ${fmt(Math.abs(proj - budget))} ${proj > budget ? '많음' : '적음'}` : '';
+    const insight = [head && `<li class="insight">${head}`,
+      (p || cmp.expense !== null) && `<small>${p ? `하루 평균 HK$ ${fmt(p.avg)}` : ''}${p && cmp.expense !== null ? ' · ' : ''}${cmp.expense === null ? '' : `지난달${now ? ' 이맘때' : ''}보다 ${sign(cmp.expense)}`}</small>`,
+      proj && `<small>이 속도면 월말 HK$ ${fmt(proj)}${vs}</small>`,
+      bigDay && `<small>제일 많이 쓴 날 ${Number(bigDay.slice(5, 7))}/${Number(bigDay.slice(8))} · HK$ ${fmt(bigAmt)}</small>`].filter(Boolean).join('');
+    $('list').innerHTML = (insight ? (head ? insight : '<li class="insight">' + insight) + '</li>' : '') + (groups.length
+      ? '<li class="lh">어디에 많이 썼나 · 누르면 기록 보기</li>'
       + groups.map(g => `<li><button data-q="${esc(g.label)}">${ICON[g.category] || ''} ${esc(g.label)} · <span class="exp">-${fmt(g.total)}</span>`
         + `<small>${g.n}번 · ${Math.round(g.total / cur.expense * 100)}%</small></button></li>`).join('')
-      : '<li class="empty">이번 달 지출이 없어요</li>';
+      : '<li class="empty">이번 달 지출이 없어요</li>');
     return;
   }
   $('list').innerHTML = list.length ? list.map(x =>
