@@ -143,6 +143,7 @@ body {
 /* Voice */
 .mic { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; height: 96px; margin: 2px auto 4px;
   color: var(--on-btn); --b: var(--btn); --bc: var(--btn-line); --r: 50%; }
+.mic { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .mic::before { border-width: 3px; box-shadow: var(--glow); }
 .mic span { font-size: 34px; line-height: 1; filter: grayscale(1) sepia(.5) brightness(1.4); }
 .mic small { font-size: 13px; margin-top: 2px; }
@@ -342,7 +343,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <ul id="pendList"></ul>
     </div>
 
-    <button class="mic rough" id="mic"><span aria-hidden="true">🎙</span><small id="micLbl">눌러서 말하기</small></button>
+    <button class="mic rough" id="mic"><span aria-hidden="true">🎙</span><small id="micLbl">꾹 누르고 말하기</small></button>
     <input type="file" id="camFile" accept="image/*" hidden>
     <button class="langchip rough" id="micLang"></button>
     <div class="says" id="says"></div>
@@ -928,7 +929,7 @@ addEventListener('unhandledrejection', e => reportError(String(e.reason && (e.re
 // Effects default on, ambience default off; both toggles live in ⚙. iPhone in silent mode plays nothing,
 // and iOS only lets audio start after the first touch, so the context is created/resumed on pointerdown.
 const Sound = (() => {
-  let ctx = null, out = null, ambGain = null;
+  let ctx = null, out = null, ambGain = null, hushed = false;
   const on = { sfx: localStorage.sfx !== 'off', amb: localStorage.amb === 'on' };
   const ensure = () => {
     if (!ctx) {
@@ -936,11 +937,11 @@ const Sound = (() => {
       ctx = new AC(); out = ctx.createGain(); out.gain.value = .9; out.connect(ctx.destination);
       ambGain = ctx.createGain(); ambGain.gain.value = 0; ambGain.connect(out);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended' && !hushed) ctx.resume();
     return ctx;
   };
   addEventListener('pointerdown', () => { try { ensure(); if (on.amb) ambience(); } catch (e) { reportError('audio: ' + e.message); } }, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume(); });
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden || hushed ? ctx.suspend() : ctx.resume(); });
 
   // building blocks
   const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
@@ -977,7 +978,7 @@ const Sound = (() => {
     tab:    () => tone(620, 760, .05, 'sine', .09),
     ding:   () => { tone(1046, 1046, .7, 'sine', .14); tone(1568, 1568, .6, 'sine', .08, .02); },
   };
-  function play(name, arg) { try { if (!on.sfx || !ensure() || document.hidden) return; FX[name] && FX[name](arg); } catch (e) { reportError('sound ' + name + ': ' + e.message); } }
+  function play(name, arg) { try { if (!on.sfx || hushed || !ensure() || document.hidden) return; FX[name] && FX[name](arg); } catch (e) { reportError('sound ' + name + ': ' + e.message); } }
 
   // ambience: campfire always, birds by day, crickets at dusk/night, rain when broke
   const loops = {}, buffers = {};
@@ -1025,6 +1026,14 @@ const Sound = (() => {
     scene(time, stage) { scene = { time, stage }; try { if (ctx) ambience(); } catch (e) { reportError('ambience: ' + e.message); } },
     set(kind, value) { on[kind] = value; localStorage[kind] = value ? 'on' : 'off'; if (value) ensure(); ambience(); },
     get: kind => on[kind],
+    // Silent while the mic listens. iPhone switches audio mode when recording starts, which made the
+    // fire and birds jump in volume; afterwards everything fades back in instead of snapping back.
+    hush(h) {
+      hushed = h; if (!ctx) return;
+      if (h) { ctx.suspend(); return; }
+      out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setValueAtTime(0, ctx.currentTime);
+      ctx.resume().then(() => out.gain.linearRampToValueAtTime(.9, ctx.currentTime + 1.2));
+    },
   };
 })();
 
@@ -1708,7 +1717,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.7.2';
+const APP_VERSION = '3.8.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -1831,24 +1840,37 @@ function startListening() {
     setMood('normal', '키보드의 🎙 버튼을 누르고 말해줘!', '', 4000, 'listen');
     return;
   }
-  if (rec) { rec.stop(); return; }
-  let final = '';
+  if (rec) return;
+  let final = '', interim = '';
   rec = new SR();
-  rec.lang = micLang(); rec.interimResults = true; rec.continuous = false;
+  rec.lang = micLang(); rec.interimResults = true; rec.continuous = true;
   rec.onresult = e => {
-    let interim = '';
-    for (const r of e.results) (r.isFinal ? (final = r[0].transcript) : (interim += r[0].transcript));
-    $('says').textContent = '“' + (final || interim) + '…”';
+    final = ''; interim = '';
+    for (const r of e.results) r.isFinal ? (final += r[0].transcript) : (interim += r[0].transcript);
+    $('says').textContent = '“' + (final + interim) + '…”';
   };
   rec.onerror = e => { if (e.error === 'not-allowed') toast('마이크 권한을 허용해줘'); };
   rec.onend = () => {
-    rec = null; $('mic').classList.remove('on'); $('micLbl').textContent = '눌러서 말하기'; Sound.play('micOff');
-    if (final.trim()) heard(final);
+    const tap = rec && rec.tap; rec = null; Sound.hush(false);
+    $('mic').classList.remove('on'); $('micLbl').textContent = '꾹 누르고 말하기';
+    // Letting go can end the recognition before the last words are marked final; use what was heard.
+    const said = (final + ' ' + interim).trim();
+    if (tap) { $('says').textContent = ''; setMood('normal', '버튼을 꾹 누른 채로 말하고, 다 말하면 떼줘!', '', 3500, 'wave'); }
+    else if (said) heard(said);
     else { $('says').textContent = ''; setMood('worried', '잘 못 들었어… 다시 말해줄래?', 'shock'); }
   };
+  Sound.hush(true);
   rec.start();
-  $('mic').classList.add('on'); Sound.play('micOn'); $('micLbl').textContent = '듣는 중… (누르면 끝)'; $('says').textContent = '';
+  $('mic').classList.add('on'); $('micLbl').textContent = '듣는 중… (떼면 끝)'; $('says').textContent = '';
   setMood('normal', '듣고 있어…', '', 8000, 'listen');
+}
+// Hold to talk: press starts listening, letting go stops it. A quick tap just explains how.
+let micDownAt = 0;
+function stopListening() {
+  if (!micDownAt) return;
+  const tap = Date.now() - micDownAt < 350; micDownAt = 0;
+  if (!rec) return;
+  if (tap) { rec.tap = true; rec.abort(); } else rec.stop();
 }
 function heard(text) {
   $('says').textContent = '“' + text.trim() + '”';
@@ -2283,7 +2305,15 @@ function render() { renderFavs(); renderSum(); renderCal(); renderMailPending();
 document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
 $('gear').onclick = () => show('set');
 $('back').onclick = () => show('add');
-$('mic').onclick = startListening;
+$('mic').onpointerdown = e => {
+  if (e.button) return;
+  e.preventDefault(); $('mic').setPointerCapture(e.pointerId);
+  micDownAt = Date.now(); startListening();
+};
+$('mic').onpointerup = $('mic').onpointercancel = stopListening;
+$('mic').oncontextmenu = e => e.preventDefault();
+// keyboard: Enter/Space toggles
+$('mic').onclick = e => { if (e.detail) return; rec ? rec.stop() : startListening(); };
 
 // --- Receipt photo ---
 // ponytail: learned receipt lines live on this device only; move them into the Sheet if two devices scan receipts.

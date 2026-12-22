@@ -132,3 +132,7 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - ponytail: learned receipt lines are per device; the receipt date is the day it's scanned.
 - 3.7.1: the 입력 tab is on one centre line again (meter, mic, language chip, 직접 입력); the 🧾 영수증 button sits at the bottom right, on the 직접 입력 row.
 - 3.7.2: the 입력 tab is three sets (meter text + bar, mic + language chip, 직접 입력) with the mic set exactly halfway between the other two (`--set-gap`, 26 px each side); an empty transcript line and an empty favorites row take no space.
+
+## 3.8.0 (2026-12-22)
+- Hold to talk: pressing the mic starts listening, letting go stops it and reads what was heard (the last unfinished words count too). A quick tap (under 350 ms) only shows how to use it. Enter/Space still toggles for keyboards. Recognition runs with `continuous = true` so a pause while holding doesn't end it.
+- All app audio is suspended while the mic is open (`Sound.hush`) and fades back in over 1.2 s afterwards. The iPhone switches audio mode when recording starts, which made the ambience jump in volume. The mic start/stop beeps were removed for the same reason.
