@@ -322,9 +322,11 @@ body {
 .status { min-height: 1.4em; margin-top: 10px; }
 
 /* Bottom tab bar */
-/* four equal tabs (at most 640px wide in all); the pill under the selected one slides with a small overshoot */
-nav { --pad: max(8px, calc(50% - 320px)); position: fixed; left: 0; right: 0; bottom: 0; display: flex;
-  padding: 6px var(--pad) calc(env(safe-area-inset-bottom) + 6px); background: var(--paper); border-top: 2px solid var(--line); z-index: 5; }
+/* a rounded bar floating just above the home indicator (at most 560px wide), four equal tabs;
+   the pill under the selected one slides with a small overshoot */
+nav { --pad: 6px; position: fixed; left: max(12px, calc(50% - 280px)); right: max(12px, calc(50% - 280px));
+  bottom: max(8px, calc(env(safe-area-inset-bottom) - 8px)); display: flex; padding: var(--pad);
+  border: 2px solid var(--line); border-radius: 30px; box-shadow: 0 8px 24px #0008; z-index: 5; }
 nav button { flex: 1; position: relative; z-index: 1; min-height: 48px; font-size: 18px; opacity: .6;
   display: flex; align-items: center; justify-content: center; transition: opacity .3s, color .3s, scale .18s ease-out; }
 nav button i { font-style: normal; font-size: 21px; filter: grayscale(1) sepia(.6) contrast(1.2); }
@@ -334,7 +336,7 @@ nav button.on { opacity: 1; font-weight: 700; color: var(--on-sel); }
 nav button.on i { filter: grayscale(1) sepia(.6) contrast(1.2) brightness(.55); }
 nav button.on span { max-width: 3em; opacity: 1; margin-left: 5px; }
 nav .pill { position: absolute; left: var(--pad); top: 6px; height: 48px; width: calc((100% - 2 * var(--pad)) / 4);
-  padding: 2px 6px; background: var(--sel); background-clip: content-box; border-radius: 16px; box-sizing: border-box;
+  padding: 2px 6px; background: var(--sel); background-clip: content-box; border-radius: 24px; box-sizing: border-box;
   transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .35s cubic-bezier(.34, 1.4, .5, 1), opacity .2s; }
 nav[data-none] .pill { opacity: 0; }
 /* press feedback: shrink a little while held (the scale property leaves existing transforms alone) */
@@ -1881,7 +1883,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.12.0';
+const APP_VERSION = '3.12.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 

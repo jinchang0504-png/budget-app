@@ -174,3 +174,4 @@ An outside review (Opus 5.5, read-only, report kept locally as REVIEW-3.8.3.md) 
 - 3.11.0: the summary answers "is this month OK?" using the budget from ⚙: what is left per remaining day (`budgetPlan`), the month-end pace against the budget, and last month compared up to the same day (also per category). Category budgets from ⚙ still show as bars in the legend.
 - 3.11.1: the month-end projection only shows once a week of the month has been counted; with two days of data it was wildly off.
 - 3.12.0: tab bar motion. Tabs are icons and only the selected one shows its name; a pill slides between tabs with a small overshoot (CSS only, `--i` set in `show`). Pressed buttons shrink to 0.95 (the `scale` property, so existing transforms stay). All of it is off under reduced motion.
+- 3.12.1: the tab bar floats as a rounded, translucent bar just above the home indicator, so the safe area under it shows the camp instead of an empty band.
