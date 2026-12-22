@@ -251,7 +251,8 @@ function ocrImage(b64) {
   try {
     const out = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=text/plain', { headers: auth, muteHttpExceptions: true });
     if (out.getResponseCode() !== 200) throw new Error('ocr export ' + out.getResponseCode());
-    return out.getContentText('UTF-8').replace(/^﻿/, '');
+    // Drive sends no charset with the text, so decode the bytes as UTF-8 ourselves (Chinese came out garbled).
+    return Utilities.newBlob(out.getContent()).getDataAsString('UTF-8').replace(/^﻿/, '');
   } finally {
     UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id, { method: 'delete', headers: auth, muteHttpExceptions: true });
   }
