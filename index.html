@@ -1003,8 +1003,8 @@ function paceChart(rows, month, budget, today, projected) {
     + (projected && upto < days ? `<line class="proj" x1="${X(upto)}" y1="${Y(spent)}" x2="300" y2="${Y(projected)}"/>` : '')
     + `<polyline class="cum${over ? ' over' : ''}" points="${c.map((v, d) => `${X(d)},${Y(v)}`).join(' ')}"/></svg>`
     + `<div class="axis"><span>1</span><span>10</span><span>20</span><span>${days}</span></div>`
-    + `<div class="key"><span><i class="k-cum${over ? ' over' : ''}"></i>쓴 돈</span>${budget > 0 ? '<span><i class="k-ideal"></i>예산 페이스</span>' : ''}${projected && upto < days ? '<span><i class="k-proj"></i>이 속도면</span>' : ''}</div>`
-    + (budget > 0 ? `<p class="pacenote">${Number(today.slice(5, 7)) === m && today.startsWith(month) ? '오늘' : '월말'}까지 페이스 HK$ ${fmt(Math.round(fair))} · ${over ? `<b class="exp">HK$ ${fmt(Math.round(spent - fair))} 빠름</b>` : `<b class="inc">HK$ ${fmt(Math.round(fair - spent))} 여유</b>`}</p>` : '');
+    + `<div class="key"><span><i class="k-cum${over ? ' over' : ''}"></i>쓴 돈</span>${budget > 0 ? '<span><i class="k-ideal"></i>예산대로 쓰면</span>' : ''}${projected && upto < days ? '<span><i class="k-proj"></i>지금처럼 쓰면</span>' : ''}</div>`
+    + (budget > 0 ? `<p class="pacenote">${today.startsWith(month) ? '오늘' : '월말'}까지 쓸 예산 HK$ ${fmt(Math.round(fair))} 중 HK$ ${fmt(Math.round(spent))} 썼어<br>${over ? `→ <b class="exp">HK$ ${fmt(Math.round(spent - fair))} 더 썼어</b>` : `→ <b class="inc">HK$ ${fmt(Math.round(fair - spent))} 덜 썼어</b>`}</p>` : '');
 }
 // The last six months of spending, the budget as a line; tap a month to open it.
 function monthBars(rows, month, budget) {
@@ -1993,7 +1993,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.13.5';
+const APP_VERSION = '3.13.6';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2455,15 +2455,15 @@ function renderSum() {
     const head = plan ? (plan.left > 0 ? `남은 ${plan.daysLeft}일 · 하루 <b>HK$ ${fmt(plan.perDay)}</b>까지 써도 돼` : `예산에서 <b class="exp">HK$ ${fmt(-plan.left)}</b> 넘었어`)
       : budget ? `예산 HK$ ${fmt(budget)} · <b class="${cur.expense > budget ? 'exp' : 'inc'}">${catBudgetText(cur.expense, budget)}</b>`
       : now ? '⚙에서 한 달 예산을 정하면 하루에 쓸 돈을 알려줄게' : '';
-    const proj = p?.projected, vs = proj && budget ? ` · 예산보다 ${fmt(Math.abs(proj - budget))} ${proj > budget ? '많음' : '적음'}` : '';
+    const proj = p?.projected, vs = proj && budget ? ` (예산보다 ${fmt(Math.abs(proj - budget))} ${proj > budget ? '많이' : '적게'})` : '';
     const insight = [head && `<li class="insight">${head}`,
-      (p || cmp.expense !== null) && `<small>${p ? `하루 평균 HK$ ${fmt(p.avg)}` : ''}${p && cmp.expense !== null ? ' · ' : ''}${cmp.expense === null ? '' : `지난달${now ? ' 이맘때' : ''}보다 ${sign(cmp.expense)}`}</small>`,
-      proj && `<small>이 속도면 월말 HK$ ${fmt(proj)}${vs}</small>`,
+      (p || cmp.expense !== null) && `<small>${p ? `지금까지 하루 평균 HK$ ${fmt(Math.round(p.avg))} 썼어` : ''}${p && cmp.expense !== null ? ' · ' : ''}${cmp.expense === null ? '' : `지난달${now ? ' 이맘때' : ''}보다 ${sign(cmp.expense)}`}</small>`,
+      proj && `<small>지금처럼 쓰면 월말에 HK$ ${fmt(proj)}${vs}</small>`,
       bigDay && `<small>제일 많이 쓴 날 ${Number(bigDay.slice(5, 7))}/${Number(bigDay.slice(8))} · HK$ ${fmt(bigAmt)}</small>`].filter(Boolean).join('');
     const tip = buddyTip({ cur, cmp, budget, plan, proj, groups }), line = paceChart(data.tx, month, budget, today, proj), months = monthBars(data.tx, month, budget);
     $('list').innerHTML = (tip ? `<li class="rough card tip">🐾 ${esc(tip)}</li>` : '')
       + (insight ? (head ? insight.replace('<li class="insight">', '<li class="rough card insight">') : '<li class="rough card insight">' + insight) + '</li>' : '')
-      + (line ? `<li class="rough card"><h3>이번 달 쓰는 속도</h3>${line}</li>` : '<li class="empty">이번 달 지출이 없어요</li>')
+      + (line ? `<li class="rough card"><h3>예산대로 가고 있나?</h3>${line}</li>` : '<li class="empty">이번 달 지출이 없어요</li>')
       + (months ? `<li class="rough card"><h3>최근 6개월 · 누르면 그 달로</h3>${months}</li>` : '');
     return;
   }
