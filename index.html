@@ -172,7 +172,7 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 .m-panic .says::before { border-right-color: #e0614a; } .m-worried .says::before { border-right-color: #e0a04a; }
 .m-surprised .says::before { border-right-color: #c9a24a; } .m-happy .says::before { border-right-color: #7fae6a; }
 .presenter .says::before { content: ""; position: absolute; left: -8px; bottom: 12px; border: 8px solid transparent; border-right-color: #f3efe2; border-left: 0; }
-.pace { display: block; width: 100%; height: 110px; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.pace { display: block; width: 100%; height: 110px; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; }
 .pace .scrub { stroke: #f3efe2; stroke-width: 2; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .pace .scrubdot { fill: #f6dc7a; stroke: #1e1e1e; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .scrubhint { margin: 4px 0 0; font-size: 12px; opacity: .6; text-align: center; }
@@ -195,11 +195,11 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 .plot .line { position: absolute; left: 0; right: 0; bottom: var(--at); border-top: 2px dashed var(--ink); opacity: .55; pointer-events: none; }
 .plot .line span { position: absolute; right: 0; bottom: 2px; font-size: 12px; }
 .axis { display: flex; justify-content: space-between; font-size: 12px; opacity: .6; margin: 2px 2px 0; }
-.plot.months { height: 120px; gap: 10px; align-items: stretch; }
-.plot.months button { height: auto; background: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-radius: 0; }
+.plot.months { height: 120px; gap: 4px; align-items: stretch; }
+.plot.months button { min-width: 0; height: auto; background: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-radius: 0; }
 .plot.months button i { width: 70%; height: calc((100% - 34px) * var(--k)); background: var(--c0); border-radius: 4px 4px 0 0; }
 .plot.months button.over i { background: var(--bad); }
-.plot.months button small { font-size: 12px; height: 18px; line-height: 18px; }
+.plot.months button small { font-size: 11px; height: 18px; line-height: 18px; white-space: nowrap; }
 .plot.months button span { font-size: 13px; height: 16px; line-height: 16px; opacity: .7; }
 .plot.months button.on span { opacity: 1; font-weight: 700; text-decoration: underline; }
 .plot.months .line { bottom: calc(16px + (100% - 34px) * var(--at)); }
@@ -611,7 +611,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
   <section id="set" class="view set">
     <h1 class="title">설정</h1>
-    <button class="linkbtn" id="back"><i data-ico="돌아가기"></i> 돌아가기</button>
+    <button class="linkbtn" id="setBack"><i data-ico="돌아가기"></i> 돌아가기</button>
 
     <h2>예산 (모든 기기 공유)</h2>
     <span class="lbl">한 달 예산 HK$ · 김먼지 살림이 이걸 기준으로 바뀌어</span>
@@ -1120,14 +1120,16 @@ function paceChart(rows, month, budget, today, projected) {
 }
 // What 김먼지 says for one day of the running total: up to the day before, that day, and the total so far.
 const dayTotals = (cum, d) => ({ before: round2(cum[d - 1] || 0), day: round2((cum[d] || 0) - (cum[d - 1] || 0)), total: round2(cum[d] || 0) });
+// Bar labels stay short: 12,345 -> 12k (the full amount is in the bar's label for screen readers).
+const shortAmt = v => v >= 10000 ? Math.round(v / 1000) + 'k' : fmt(Math.round(v));
 // The last six months of spending, the budget as a line; tap a month to open it.
 function monthBars(rows, month, budget) {
   const ms = [-5, -4, -3, -2, -1, 0].map(n => shiftMonth(month, n)), v = ms.map(m => summarize(rows, m).expense);
   if (v.filter(Boolean).length < 2) return '';   // one month isn't a trend
   const max = Math.max(budget > 0 ? budget : 0, ...v);
   return `<div class="plot months">${ms.map((m, i) => `<button data-month="${m}" class="${m === month ? 'on' : ''}${budget > 0 && v[i] > budget ? ' over' : ''}" style="--k:${v[i] / max}" aria-label="${Number(m.slice(5))}월 HK$ ${fmt(v[i])}">`
-    + `<small>${v[i] ? fmt(Math.round(v[i])) : ''}</small><i></i><span>${Number(m.slice(5))}월</span></button>`).join('')}`
-    + (budget > 0 ? `<i class="line" style="--at:${budget / max}"><span>예산 ${fmt(budget)}</span></i>` : '') + '</div>';
+    + `<small>${v[i] ? shortAmt(v[i]) : ''}</small><i></i><span>${Number(m.slice(5))}월</span></button>`).join('')}`
+    + (budget > 0 ? `<i class="line" style="--at:${budget / max}"></i>` : '') + '</div>';   // the budget amount is in the card title, so it never sits on a bar's label
 }
 // Mini 복슬이 in round glasses, pointing at the chalkboard. Its face is always the drawing's own;
 // the feeling shows around it (anger mark and steam, flowers, sweat, !, ?, zzz) and in how it moves.
@@ -2102,6 +2104,7 @@ function selfTest() {
         'curious 이번 달은 저녁에 제일 많이 썼어', 'happy 잘 하고 있어! 하루 HK$ 120 안쪽이면 돼', 'sleepy 기록하면 여기 그려줄게!', 'explain 설정에서 예산을 정하면 예산선도 그려줄게!'],
       '복슬이 tip picks the most urgent thing to say');
   }
+  eq([shortAmt(980), shortAmt(9999.6), shortAmt(12345.5), shortAmt(123456)], ['980', '10,000', '12k', '123k'], '6-month bar labels stay short');
   eq([dayTotals([0, 0, 10, 10, 15.5], 2), dayTotals([0, 0, 10, 10, 15.5], 3), dayTotals([0, 5], 1)],
     [{ before: 0, day: 10, total: 10 }, { before: 10, day: 0, total: 10 }, { before: 0, day: 5, total: 5 }], 'chalkboard finger: day before, that day, total');
   eq(cumByDay([{ type: 'expense', date: '2026-12-02', amount: 10 }, { type: 'expense', date: '2026-12-04', amount: 5.5 }, { type: 'income', date: '2026-12-03', amount: 99 },
@@ -2131,7 +2134,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.18.1';
+const APP_VERSION = '3.18.2';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2594,7 +2597,7 @@ function renderSum() {
     $('list').innerHTML = `<li class="rough card lesson"><h3>예산대로 가고 있나?</h3>`
       + (line ? `<div class="board">${line}</div>` : '<div class="board empty">아직 이번 달 지출이 없어</div>')
       + `<div class="presenter m-${tip.mood}">${teacherSVG(tip.mood)}<p class="says">${esc(tip.text)}</p></div></li>`
-      + (months ? `<li class="rough card"><h3>최근 6개월 · 누르면 그 달로</h3>${months}</li>` : '');
+      + (months ? `<li class="rough card"><h3>최근 6개월${budget > 0 ? ` · 점선 = 예산 ${fmt(budget)}` : ''} · 누르면 그 달로</h3>${months}</li>` : '');
     return;
   }
   $('list').innerHTML = list.length ? list.map(x =>
@@ -2807,7 +2810,7 @@ function render() { renderFavs(); renderSum(); renderCal(); renderMailPending();
 // --- Wiring ---
 document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
 $('gear').onclick = () => show('set');
-$('back').onclick = () => show('add');
+$('setBack').onclick = () => show('add');   // not 'back': the camp scene has a <g id="back">
 $('mic').onpointerdown = e => {
   if (e.button) return;
   e.preventDefault(); $('mic').setPointerCapture(e.pointerId);
@@ -2928,6 +2931,7 @@ $('cancel').onclick = () => { const back = form.from; resetForm(); $('manual').h
 function changeMonth(delta) {
   month = shiftMonth(month, delta); renderSum(); renderCal(); Sound.play('tab');
   const parts = document.body.dataset.view === 'cal' ? ['dayPanel', 'calSum', 'calGrid'] : ['sumTotals', 'sumChart', 'list'];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   for (const id of parts) { const el = $(id); if (el && el.animate) el.animate([{ opacity: 0, transform: `translateX(${delta * 48}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .3, 1)' }); }
 }
 $('prev').onclick = () => changeMonth(-1);
@@ -2984,14 +2988,28 @@ $('list').addEventListener('click', e => {
     scrub.svg.querySelectorAll('.scrub, .scrubdot').forEach(el => el.setAttribute('visibility', 'hidden'));
     scrub.says.innerHTML = scrub.text; scrub = null;
   };
-  $('list').addEventListener('pointerdown', e => {
-    const svg = e.target.closest('svg.pace'); if (!svg) return;
+  // A finger only starts the readout once it moves sideways more than up or down (8px); an up/down move is left to
+  // the page (touch-action: pan-y), which scrolls and cancels the pointer. A mouse starts it right away.
+  let press = null;
+  const start = (svg, id, x) => {
     const says = $('list').querySelector('.presenter .says');
     scrub = { svg, says, text: says.innerHTML, d: 0 };
-    svg.setPointerCapture(e.pointerId); draw(svg, e.clientX); e.preventDefault();
+    try { svg.setPointerCapture(id); } catch (e) {}
+    draw(svg, x);
+  };
+  $('list').addEventListener('pointerdown', e => {
+    const svg = e.target.closest('svg.pace'); if (!svg) return;
+    if (e.pointerType === 'mouse') { start(svg, e.pointerId, e.clientX); e.preventDefault(); return; }
+    press = { svg, id: e.pointerId, x: e.clientX, y: e.clientY };
   });
-  $('list').addEventListener('pointermove', e => { if (scrub) draw(scrub.svg, e.clientX); });
-  ['pointerup', 'pointercancel'].forEach(t => $('list').addEventListener(t, end));
+  $('list').addEventListener('pointermove', e => {
+    if (scrub) return draw(scrub.svg, e.clientX);
+    if (!press || e.pointerId !== press.id) return;
+    const dx = Math.abs(e.clientX - press.x), dy = Math.abs(e.clientY - press.y);
+    if (dx >= 8 && dx > dy) { start(press.svg, press.id, e.clientX); press = null; }
+    else if (dy >= 8 && dy >= dx) press = null;   // a scroll: leave it to the page
+  });
+  ['pointerup', 'pointercancel'].forEach(t => $('list').addEventListener(t, () => { press = null; end(); }));
 }
 // search lives behind ⌕; open with a query (a legend row) or empty, close clears it
 function openSearch(q) {

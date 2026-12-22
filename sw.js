@@ -2,7 +2,7 @@
 // the offline fallback. Images and icons come from the cache and refresh in the background.
 // API calls are POST, so they never pass through here.
 // Version: bump VERSION here and APP_VERSION in index.html together on every deploy.
-const VERSION = '3.18.1';
+const VERSION = '3.18.2';
 const CACHE = 'budget-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'dust/dust-body-face.png', 'dust/dust-body-noface.png'];
 
