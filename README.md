@@ -131,3 +131,4 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 - Apps Script was redeployed as version 7 of the same deployment (URL unchanged); the new Drive scope needs a one-time approval in the Apps Script editor.
 - ponytail: learned receipt lines are per device; the receipt date is the day it's scanned.
 - 3.7.1: the 입력 tab is on one centre line again (meter, mic, language chip, 직접 입력); the 🧾 영수증 button sits at the bottom right, on the 직접 입력 row.
+- 3.7.2: the 입력 tab is three sets (meter text + bar, mic + language chip, 직접 입력) with the mic set exactly halfway between the other two (`--set-gap`, 26 px each side); an empty transcript line and an empty favorites row take no space.

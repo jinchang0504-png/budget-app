@@ -150,7 +150,13 @@ body {
 @keyframes pulse { 50% { transform: scale(1.07); } }
 .langchip { display: block; margin: 0 auto 4px; padding: 1px 12px; min-height: 28px; font-size: 14px; --b: var(--chip); --r: 12px 6px 10px 7px; }
 /* everything on the 입력 tab sits on one centre line; the receipt button hangs off the bottom right */
-.lowrow { position: relative; min-height: 64px; display: flex; align-items: center; justify-content: center; }
+/* three sets: meter (text + bar), mic (+ language), 직접 입력; the mic set sits halfway between the other two */
+#add { --set-gap: 26px; }
+#add .meter { margin-bottom: 0; }
+#add .mic { margin-top: var(--set-gap); }
+#add .langchip { margin-bottom: var(--set-gap); }
+#add .says:empty, #add .favs:empty { display: none; }
+.lowrow { position: relative; display: flex; align-items: center; justify-content: center; }
 .lowrow .linkbtn { margin: 0; }
 .lowrow .cam { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 .cam { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; --r: 50%; --b: var(--chip); }
@@ -1702,7 +1708,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.7.1';
+const APP_VERSION = '3.7.2';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
