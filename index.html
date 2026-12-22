@@ -138,7 +138,7 @@ body {
 .mic { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .mic::before { border-width: 3px; box-shadow: var(--glow); }
 .mic span { font-size: 34px; line-height: 1; filter: grayscale(1) sepia(.5) brightness(1.4); }
-.mic small { font-size: 13px; margin-top: 2px; }
+.mic small { font-size: 12px; margin-top: 2px; white-space: nowrap; letter-spacing: -.3px; }
 .mic.on { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.07); } }
 .langchip { display: block; margin: 0 auto 4px; padding: 1px 14px; min-height: 40px; font-size: 14px; --b: var(--chip); --r: 12px 6px 10px 7px; }
@@ -249,6 +249,10 @@ body {
 /* Payments found in email, waiting for the user to say what they were */
 .pend { padding: 10px 10px 4px; margin: 0 0 10px; --b: var(--chip); --bc: var(--sel); }
 .pend h2 { font: 26px/1 'East Sea Dokdo', cursive; margin: 2px 0 2px; font-weight: normal; }
+.pend h2 button { font: inherit; width: 100%; min-height: 40px; }
+/* folded: one line, so the mic stays on the first screen; tap to open */
+.pend:not(.open) { padding: 2px 10px; }
+.pend:not(.open) > :not(h2) { display: none; }
 .pend ul { list-style: none; padding: 0; margin: 6px 0 0; }
 .pend li { padding: 8px 2px 10px; border-top: 2px dashed color-mix(in srgb, var(--line) 50%, transparent); }
 .pend .amt { font: 28px/1.1 'East Sea Dokdo', cursive; }
@@ -332,7 +336,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     <div class="meter" id="meter"></div>
 
     <div class="rough pend" id="pend" hidden>
-      <h2 id="pendTitle"></h2>
+      <h2><button id="pendTitle" aria-expanded="false" aria-controls="pendList"></button></h2>
       <div class="small">메일로 온 결제야. 뭐였는지 알려주면 기록할게.</div>
       <ul id="pendList"></ul>
     </div>
@@ -604,6 +608,8 @@ function normalizeNumbers(text) {
     const glued = toks[i].match(/^([영공일이삼사오육칠팔구십백천만]+)점([영공일이삼사오육칠팔구]+)$/);
     if (glued) { const n = koNum(glued[1]); out.push(n === null ? toks[i] : n + frac(glued[2])); continue; }
     if (!isK(toks[i])) { out.push(toks[i]); continue; }
+    // a lone 일 not followed by a number is the word (일 끝나고 = after work), not 1
+    if (toks[i] === '일' && !(isK(toks[i + 1] || '') || /^\d/.test(toks[i + 1] || '') || toks[i + 1] === '점')) { out.push('일'); continue; }
     let ip = toks[i];
     while (i + 1 < toks.length && isK(toks[i + 1])) ip += toks[++i];
     let f = '';
@@ -1628,6 +1634,8 @@ function selfTest() {
   eq(ps('12월 20일 점심 50'), ['2026-12-20', [['점심', 50, 'expense', '식비', false]]], 'month and day set the date');
   eq(ps('12월 25일 선물 300')[0], '2025-12-25', 'a day still ahead this year means last year');
   eq(ps('오이 5')[1].map(i => i.slice(0, 2)), [['오이', 5]], '오이 is a cucumber, not 5·2');
+  eq(ps('일 끝나고 맥주 오십'), [T, [['일 끝나고 맥주', 50, 'expense', '여가', false]]], '일 before a word is work, not 1');
+  eq(ps('주차 일 점 오'), [T, [['주차', 1.5, 'expense', '교통', false]]], '일 before 점 is still a number');
   eq(ps('커피 30 정도'), [T, [['커피', 30, 'expense', '식비', false]]], 'filler after the amount is not an item');
   const rr = parseReceipt('WELLCOME\nCOCA COLA NO SUGAR 2L 15.90\nMEMBER PRICE MILK 20.00\nDISCOVERY CHIPS 12.00\n菜 8.00\nWATER 1.5L 8.5\nTOTAL SAVINGS 3.00\nTOTAL 64.40');
   eq([rr.total, rr.lines.map(l => [l[0], l[1], l[2]])], [64.4, [['COCA COLA NO SUGAR 2L', 15.9, '식비'], ['MEMBER PRICE MILK', 20, '식비'], ['DISCOVERY CHIPS', 12, '식비'], ['菜', 8, null], ['WATER 1.5L', 8.5, '식비']]],
@@ -1750,7 +1758,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.9.0';
+const APP_VERSION = '3.9.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2216,11 +2224,14 @@ $('tBonus').addEventListener('input', e => { localStorage.taxBonus = e.target.va
 
 // --- Payments found in email ---
 const pendEdits = {}; // id -> {memo, type, category, picked}
+function togglePending(open = !$('pend').classList.contains('open')) { $('pend').classList.toggle('open', open); renderMailPending(); }
 function renderMailPending() {
   const ps = (data.pending || []).slice().sort((a, b) => b.date.localeCompare(a.date));
   $('pend').hidden = !ps.length;
   if (!ps.length) return;
-  $('pendTitle').textContent = `📬 확인할 결제 ${ps.length}건`;
+  const open = $('pend').classList.contains('open');
+  $('pendTitle').textContent = `📬 확인할 결제 ${ps.length}건 ${open ? '▾' : '▸'}`;
+  $('pendTitle').setAttribute('aria-expanded', open);
   const choices = [...CATS.expense.map(c => ['expense', ...c]), ...CATS.income.map(c => ['income', ...c])];
   $('pendList').innerHTML = ps.map(p => {
     const e = pendEdits[p.id] ||= { memo: p.memo, picked: false };
@@ -2553,7 +2564,9 @@ resetForm(); render();
 show(localStorage.url ? 'add' : 'set');
 shareConfigWithWorker();
 if (localStorage.pushOn) $('pushStatus').textContent = '✓ 알림 켜져 있어.';
-if (location.hash === '#pending') { history.replaceState(null, '', location.pathname); setTimeout(() => $('pend').scrollIntoView({ behavior: 'smooth' }), 300); }
+$('pendTitle').onclick = () => togglePending();
+// the nightly notification opens the app here, unfolded
+if (location.hash === '#pending') { history.replaceState(null, '', location.pathname); togglePending(true); setTimeout(() => $('pend').scrollIntoView({ behavior: 'smooth' }), 300); }
 else if (localStorage.url) setTimeout(greet, 400);
 refresh();
 // Version: bump APP_VERSION here and VERSION in sw.js together on every deploy.
