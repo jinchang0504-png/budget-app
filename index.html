@@ -85,8 +85,6 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 #sum .card { --b: var(--chip); --bc: var(--ink); margin: 0 0 12px; padding: 10px 12px; }
 #sum .card::before { border-width: 2.5px; opacity: .85; }
 #sum .card h3 { font-size: 15px; font-weight: normal; opacity: .75; margin: 0 0 8px; }
-#sum .insight { font-size: 17px; }
-#sum .insight small { display: block; opacity: .7; font-size: 14px; }
 #sum .month { position: relative; }
 #sum .qbtn { position: absolute; left: 0; width: 48px; height: 48px; font-size: 30px; line-height: 1; font-weight: 700; color: var(--ink);
   --r: 50%; --b: var(--chip); --bc: var(--ink); }
@@ -108,9 +106,24 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 #sum .legend li { white-space: nowrap; font-size: 16px; padding: 5px 2px; }
 #sum .legend .pct { display: inline; font-size: 13px; }
 #sum .legend .more { opacity: .75; font-size: 15px; }
-#sum .tip { font-size: 17px; }
 #sum .lh { font-size: 14px; opacity: .65; padding: 12px 2px 4px; }
 /* bar charts: plain flex bars; the dashed line is the fair daily amount or the budget */
+/* the chart is drawn on a chalkboard in a wooden frame */
+.board { position: relative; background: radial-gradient(ellipse at 30% 20%, #3c5a47, #263c30 75%); border: 7px solid #7a5230;
+  border-radius: 6px; padding: 12px 12px 8px; box-shadow: inset 0 0 18px #0008, 0 3px 0 #4e3420; color: #f3efe2; }
+.board.empty { text-align: center; padding: 30px 10px; font-size: 16px; opacity: .9; }
+.board .axis { opacity: .75; }
+.board .pace .ideal { stroke: #f3efe2; opacity: .7; }
+.board .pace .cum { stroke: #f6dc7a; }
+.board .pace .cum.over { stroke: #f39a86; }
+.board .pace .proj { stroke: #f6dc7a; }
+.board .key i { border-top-color: #f6dc7a; } .board .key i.over { border-top-color: #f39a86; }
+.board .key .k-ideal { border-top-color: #f3efe2; } .board .key .k-proj { border-top-color: #f6dc7a; }
+#sum .lesson h3 { font: 26px/1.1 'East Sea Dokdo', cursive; opacity: 1; margin: 0 0 10px; text-align: center; }
+.presenter { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 6px; margin: -30px 0 0; }
+.teacher { width: 84px; height: 84px; flex: none; overflow: visible; margin-left: 30px; }
+.presenter .says { position: relative; flex: 1; margin: 0 0 14px; padding: 8px 12px; background: #f3efe2; color: #15110d; border-radius: 14px; font-size: 16px; }
+.presenter .says::before { content: ""; position: absolute; left: -8px; bottom: 12px; border: 8px solid transparent; border-right-color: #f3efe2; border-left: 0; }
 .pace { display: block; width: 100%; height: 110px; overflow: visible; }
 .pace line, .pace polyline { fill: none; vector-effect: non-scaling-stroke; }
 .pace .ideal { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; opacity: .55; }
@@ -122,7 +135,6 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 .key i.over { border-color: var(--bad); }
 .key .k-ideal { border-top: 2px dashed var(--ink); }
 .key .k-proj { border-top: 2px dotted var(--c0); }
-.pacenote { margin: 6px 0 0; font-size: 15px; }
 .plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 84px; margin: 0 2px; }
 .plot button { flex: 1; height: var(--h); min-height: 2px; background: var(--c0); border-radius: 3px 3px 0 0; padding: 0; }
 #list .plot button { min-height: 2px; width: auto; padding: 0; border-bottom: 0; }   /* not list rows */
@@ -1004,7 +1016,7 @@ function paceChart(rows, month, budget, today, projected) {
     + `<polyline class="cum${over ? ' over' : ''}" points="${c.map((v, d) => `${X(d)},${Y(v)}`).join(' ')}"/></svg>`
     + `<div class="axis"><span>1</span><span>10</span><span>20</span><span>${days}</span></div>`
     + `<div class="key"><span><i class="k-cum${over ? ' over' : ''}"></i>쓴 돈</span>${budget > 0 ? '<span><i class="k-ideal"></i>예산대로 쓰면</span>' : ''}${projected && upto < days ? '<span><i class="k-proj"></i>지금처럼 쓰면</span>' : ''}</div>`
-    + (budget > 0 ? `<p class="pacenote">${today.startsWith(month) ? '오늘' : '월말'}까지 쓸 예산 HK$ ${fmt(Math.round(fair))} 중 HK$ ${fmt(Math.round(spent))} 썼어<br>${over ? `→ <b class="exp">HK$ ${fmt(Math.round(spent - fair))} 더 썼어</b>` : `→ <b class="inc">HK$ ${fmt(Math.round(fair - spent))} 덜 썼어</b>`}</p>` : '');
+;
 }
 // The last six months of spending, the budget as a line; tap a month to open it.
 function monthBars(rows, month, budget) {
@@ -1015,6 +1027,15 @@ function monthBars(rows, month, budget) {
     + `<small>${v[i] ? fmt(Math.round(v[i])) : ''}</small><i></i><span>${Number(m.slice(5))}월</span></button>`).join('')}`
     + (budget > 0 ? `<i class="line" style="--at:${budget / max}"><span>예산 ${fmt(budget)}</span></i>` : '') + '</div>';
 }
+// Mini 복슬이 (the drawing's own face) in round glasses, pointing at the chalkboard with a stick.
+const teacherSVG = () => `<svg class="teacher" viewBox="0 0 120 120" aria-hidden="true">
+  <line x1="18" y1="64" x2="-34" y2="-6" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>
+  <g filter="url(#cray)"><path d="M28 70 L16 62" stroke="#111" stroke-width="5" stroke-linecap="round"/><circle cx="16" cy="62" r="6" fill="#111"/>
+    <path d="M46 98 L44 114 M74 98 L76 114" stroke="#111" stroke-width="5" stroke-linecap="round"/><ellipse cx="43" cy="116" rx="6" ry="4" fill="#111"/><ellipse cx="77" cy="116" rx="6" ry="4" fill="#111"/></g>
+  <image href="dust/dust-body-face.png" x="14" y="12" width="92" height="84"/>
+  <g fill="#f3efe222" stroke="#111" stroke-width="2.6"><circle cx="49" cy="59" r="9"/><circle cx="75" cy="56" r="9"/></g>
+  <g fill="none" stroke="#111" stroke-width="2.6"><path d="M58 57 Q62 54 66 56"/><path d="M40 58 L31 53 M84 55 L93 50"/></g>
+</svg>`;
 // Pie fill for {category: amount}; colours follow the month's ranking so a category looks the same everywhere.
 const donutFill = (byCat, color) => {
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]), total = cats.reduce((t, [, v]) => t + v, 0);
@@ -1993,7 +2014,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.13.6';
+const APP_VERSION = '3.14.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2449,21 +2470,11 @@ function renderSum() {
     // no search: where the month's money went, not every entry (tap a row to see its entries)
     const p = pace(cur.expense, month, today, data.tx.reduce((a, x) => !a || x.date < a ? x.date : a, '')), groups = spendGroups(cur.rows).slice(0, 8);
     const budget = Number(data.config.budget) || 0, plan = budgetPlan(budget, cur.expense, month, today);
-    const byDay = {};
-    for (const x of cur.rows) if (x.type === 'expense') byDay[x.date] = round2((byDay[x.date] || 0) + x.amount);
-    const [bigDay, bigAmt] = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0] || [];
-    const head = plan ? (plan.left > 0 ? `남은 ${plan.daysLeft}일 · 하루 <b>HK$ ${fmt(plan.perDay)}</b>까지 써도 돼` : `예산에서 <b class="exp">HK$ ${fmt(-plan.left)}</b> 넘었어`)
-      : budget ? `예산 HK$ ${fmt(budget)} · <b class="${cur.expense > budget ? 'exp' : 'inc'}">${catBudgetText(cur.expense, budget)}</b>`
-      : now ? '⚙에서 한 달 예산을 정하면 하루에 쓸 돈을 알려줄게' : '';
-    const proj = p?.projected, vs = proj && budget ? ` (예산보다 ${fmt(Math.abs(proj - budget))} ${proj > budget ? '많이' : '적게'})` : '';
-    const insight = [head && `<li class="insight">${head}`,
-      (p || cmp.expense !== null) && `<small>${p ? `지금까지 하루 평균 HK$ ${fmt(Math.round(p.avg))} 썼어` : ''}${p && cmp.expense !== null ? ' · ' : ''}${cmp.expense === null ? '' : `지난달${now ? ' 이맘때' : ''}보다 ${sign(cmp.expense)}`}</small>`,
-      proj && `<small>지금처럼 쓰면 월말에 HK$ ${fmt(proj)}${vs}</small>`,
-      bigDay && `<small>제일 많이 쓴 날 ${Number(bigDay.slice(5, 7))}/${Number(bigDay.slice(8))} · HK$ ${fmt(bigAmt)}</small>`].filter(Boolean).join('');
+    const proj = p?.projected;
     const tip = buddyTip({ cur, cmp, budget, plan, proj, groups }), line = paceChart(data.tx, month, budget, today, proj), months = monthBars(data.tx, month, budget);
-    $('list').innerHTML = (tip ? `<li class="rough card tip">🐾 ${esc(tip)}</li>` : '')
-      + (insight ? (head ? insight.replace('<li class="insight">', '<li class="rough card insight">') : '<li class="rough card insight">' + insight) + '</li>' : '')
-      + (line ? `<li class="rough card"><h3>예산대로 가고 있나?</h3>${line}</li>` : '<li class="empty">이번 달 지출이 없어요</li>')
+    $('list').innerHTML = `<li class="rough card lesson"><h3>예산대로 가고 있나?</h3>`
+      + (line ? `<div class="board">${line}</div>` : '<div class="board empty">아직 이번 달 지출이 없어</div>')
+      + `<div class="presenter">${teacherSVG()}<p class="says">${esc(tip || (line ? '이번 달 흐름이야!' : '기록하면 여기 그려줄게!'))}</p></div></li>`
       + (months ? `<li class="rough card"><h3>최근 6개월 · 누르면 그 달로</h3>${months}</li>` : '');
     return;
   }
