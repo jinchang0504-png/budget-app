@@ -188,3 +188,4 @@ An outside review (Opus 5.5, read-only, report kept locally as REVIEW-3.8.3.md) 
 - 3.15.1: no rubber-band pull at the page edges (`overscroll-behavior: none`), so the fixed ⚙ no longer drifts away from the month row when the page is pulled down.
 - 3.15.2: smoother 복슬이: the body (with its crayon filter) is a still layer moved as a whole, and the feeling's symbols live in a separate light overlay, so the phone no longer redraws the filter every frame. Loops alternate (no jump at the restart); flowers and ! pop in once, then sway. Marks are bright with a thick dark outline.
 - 3.15.3: the rubber-band pull is back (3.15.1 undone); instead ⚙ is positioned on the page (`absolute`), so it moves with the month row when the page is pulled or scrolled.
+- 3.15.4: fewer symbols around 복슬이: only the ones on the right of its head stay (the left-side !!, …, !, ?, wave and flowers are gone).
