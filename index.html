@@ -881,14 +881,14 @@ function spendGroups(rows) {
   return Object.values(g).sort((a, b) => b.total - a.total);
 }
 // Average spend per day so far (counting from the first record ever, for the month the app was started);
-// for the current month also where it lands at this pace.
+// for the current month also where it lands at this pace, once there's a week to go on (two days of data just scare).
 function pace(expense, month, today, first = '') {
   const [y, m] = month.split('-').map(Number), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const now = today.startsWith(month), start = first.startsWith(month) ? Number(first.slice(8)) : 1;
   const gone = (now ? Number(today.slice(8)) : today > month ? days : 0) - start + 1;
   if (gone < 1 || !expense) return null;
   const avg = round2(expense / gone);
-  return { avg, projected: now ? Math.round(avg * days) : null };
+  return { avg, projected: now && gone >= 7 ? Math.round(avg * days) : null };
 }
 // For the current month with a budget: what's left and how much per remaining day (today included).
 function budgetPlan(budget, expense, month, today) {
@@ -1847,7 +1847,7 @@ function selfTest() {
       { type: 'expense', memo: '7-Eleven 영수증 (3)', category: '식비', amount: 5 }, { type: 'income', memo: '저녁', category: '기타', amount: 9 }]),
       pace(300, '2026-12', '2026-12-10'), pace(300, '2026-11', '2026-12-10'), pace(300, '2027-01', '2026-12-10'), pace(300, '2026-12', '2026-12-10', '2026-12-09')],
     [[{ label: '저녁', category: '식비', n: 2, total: 104.5 }, { label: '7-Eleven 영수증', category: '식비', n: 1, total: 5 }],
-      { avg: 30, projected: 930 }, { avg: 10, projected: null }, null, { avg: 150, projected: 4650 }], 'summary groups spending by what it was for, and its daily pace');
+      { avg: 30, projected: 930 }, { avg: 10, projected: null }, null, { avg: 150, projected: null }], 'summary groups spending by what it was for, and its daily pace');
   eq([receiptTwin([{ id: 'gm-1', type: 'expense', amount: 5, date: '2026-12-22' }], 5, '2026-12-22')?.id, receiptTwin([{ id: 'gm-1', type: 'expense', amount: 5, date: '2026-12-21' }], 5, '2026-12-22')?.id,
       receiptTwin([{ id: 'gm-1', type: 'expense', amount: 5, date: '2026-12-19' }], 5, '2026-12-22'), receiptTwin([{ id: 'gm-1', type: 'expense', amount: 6, date: '2026-12-22' }], 5, '2026-12-22')],
     ['gm-1', 'gm-1', null, null], 'receipt clears the emailed payment for the same purchase');
@@ -1866,7 +1866,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.11.0';
+const APP_VERSION = '3.11.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
