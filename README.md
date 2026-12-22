@@ -183,3 +183,4 @@ An outside review (Opus 5.5, read-only, report kept locally as REVIEW-3.8.3.md) 
 - 3.13.5: one 12px gap (`#sum { --gap }`) between every block of the summary, search box included.
 - 3.13.6: plain wording on the summary: "예산대로 가고 있나?", "오늘까지 쓸 예산 X 중 Y 썼어 → Z 덜/더 썼어", "지금처럼 쓰면 월말에 …", "지금까지 하루 평균 … 썼어" (replaces 페이스 / 여유 / 빠름).
 - 3.14.0: below the donut the summary is one card, "예산대로 가고 있나?": the running-total chart drawn on a chalkboard (green board, wooden frame, chalk-coloured lines), and mini 복슬이 (the drawing with its own face, plus round glasses and a pointer) presenting it with the tip in a speech bubble. The text cards and the sentence under the chart are gone.
+- 3.14.1: checked 복슬이's bubble in seven simulated months (over budget, heading over, a category up on last month, one big spend, doing fine, no budget, no spending). The bubble no longer covers the board's legend, the projection tip says "지금처럼 쓰면", and with no budget it points to ⚙.

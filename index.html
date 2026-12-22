@@ -110,7 +110,7 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 /* bar charts: plain flex bars; the dashed line is the fair daily amount or the budget */
 /* the chart is drawn on a chalkboard in a wooden frame */
 .board { position: relative; background: radial-gradient(ellipse at 30% 20%, #3c5a47, #263c30 75%); border: 7px solid #7a5230;
-  border-radius: 6px; padding: 12px 12px 8px; box-shadow: inset 0 0 18px #0008, 0 3px 0 #4e3420; color: #f3efe2; }
+  border-radius: 6px; padding: 12px 12px 34px; box-shadow: inset 0 0 18px #0008, 0 3px 0 #4e3420; color: #f3efe2; }
 .board.empty { text-align: center; padding: 30px 10px; font-size: 16px; opacity: .9; }
 .board .axis { opacity: .75; }
 .board .pace .ideal { stroke: #f3efe2; opacity: .7; }
@@ -987,7 +987,7 @@ function budgetPlan(budget, expense, month, today) {
 function buddyTip({ cur, cmp, budget, plan, proj, groups }) {
   if (!cur.expense) return '';
   if (budget && cur.expense > budget) return '예산 넘었어… 이번 달은 지갑 닫자!';
-  if (budget && proj > budget) return `이 속도면 월말에 예산을 HK$ ${fmt(proj - budget)} 넘어!`;
+  if (budget && proj > budget) return `지금처럼 쓰면 월말에 예산을 HK$ ${fmt(proj - budget)} 넘어!`;
   const up = Object.entries(cmp.byCat).filter(([c, d]) => d >= 30 && cur.byCat[c] >= 50).sort((a, b) => b[1] - a[1])[0];
   // 이/가 follows the last syllable (교통이, 식비가)
   if (up) return `${up[0]}${(up[0].charCodeAt(up[0].length - 1) - 0xAC00) % 28 ? '이' : '가'} 지난달 이맘때보다 +${up[1]}% 빨라!`;
@@ -1984,7 +1984,7 @@ function selfTest() {
     const base = { cur: { expense: 300, byCat: { 식비: 200, 기타: 100 } }, cmp: { byCat: { 식비: 10, 기타: null } }, budget: 1500, plan: { left: 1200, perDay: 120 }, proj: 0, groups: [{ label: '저녁', total: 90 }] };
     eq([buddyTip({ ...base, cur: { ...base.cur, expense: 1600 } }), buddyTip({ ...base, proj: 1700 }), buddyTip({ ...base, cmp: { byCat: { 식비: 45, 기타: null } } }), buddyTip({ ...base, cur: { expense: 300, byCat: { 교통: 200 } }, cmp: { byCat: { 교통: 50 } } }),
         buddyTip({ ...base, groups: [{ label: '저녁', total: 150 }] }), buddyTip(base), buddyTip({ ...base, cur: { expense: 0, byCat: {} } })],
-      ['예산 넘었어… 이번 달은 지갑 닫자!', '이 속도면 월말에 예산을 HK$ 200 넘어!', '식비가 지난달 이맘때보다 +45% 빨라!', '교통이 지난달 이맘때보다 +50% 빨라!', '이번 달은 저녁에 제일 많이 썼어', '잘 하고 있어! 하루 HK$ 120 안쪽이면 돼', ''],
+      ['예산 넘었어… 이번 달은 지갑 닫자!', '지금처럼 쓰면 월말에 예산을 HK$ 200 넘어!', '식비가 지난달 이맘때보다 +45% 빨라!', '교통이 지난달 이맘때보다 +50% 빨라!', '이번 달은 저녁에 제일 많이 썼어', '잘 하고 있어! 하루 HK$ 120 안쪽이면 돼', ''],
       '복슬이 tip picks the most urgent thing to say');
   }
   eq(cumByDay([{ type: 'expense', date: '2026-12-02', amount: 10 }, { type: 'expense', date: '2026-12-04', amount: 5.5 }, { type: 'income', date: '2026-12-03', amount: 99 },
@@ -2014,7 +2014,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.14.0';
+const APP_VERSION = '3.14.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2474,7 +2474,7 @@ function renderSum() {
     const tip = buddyTip({ cur, cmp, budget, plan, proj, groups }), line = paceChart(data.tx, month, budget, today, proj), months = monthBars(data.tx, month, budget);
     $('list').innerHTML = `<li class="rough card lesson"><h3>예산대로 가고 있나?</h3>`
       + (line ? `<div class="board">${line}</div>` : '<div class="board empty">아직 이번 달 지출이 없어</div>')
-      + `<div class="presenter">${teacherSVG()}<p class="says">${esc(tip || (line ? '이번 달 흐름이야!' : '기록하면 여기 그려줄게!'))}</p></div></li>`
+      + `<div class="presenter">${teacherSVG()}<p class="says">${esc(tip || (!line ? '기록하면 여기 그려줄게!' : budget ? '이번 달 흐름이야!' : '⚙에서 예산을 정하면 예산선도 그려줄게!'))}</p></div></li>`
       + (months ? `<li class="rough card"><h3>최근 6개월 · 누르면 그 달로</h3>${months}</li>` : '');
     return;
   }
