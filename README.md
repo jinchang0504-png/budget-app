@@ -156,3 +156,4 @@ An outside review (Opus 5.5, read-only, report kept locally as REVIEW-3.8.3.md) 
   - Voice, N1: a counter only counts when it is the whole word, so "밥 50 월세 8000" is two items again (3.9.0 had merged them). The self-check now loops over every word-bank word that starts with a counter syllable.
   - Voice, N3: words after the last amount become an item only if the app knows the word, so "점심 45 끝" and "MTR 12 고마워" don't block saving. Each item on the confirm card has a ✕ to remove it.
   - Outbox, N4: only a lost connection waits quietly. Other server errors show their reason once, and a refused entry no longer blocks the entries behind it. A line under the budget meter shows how many entries haven't reached the Sheet and why.
+- 3.9.3: the round 🧾 영수증 button no longer gets cut off at the bottom on iPhone. It is taller than the 직접 입력 row and hung 12 px past the end of the page; the row now has 16 px of padding below it.
