@@ -751,29 +751,29 @@ function parseReceipt(text, learned = {}) {
   for (let i = 0; i < rows.length; i++) {
     const l = rows[i], m = l.match(price);
     if (RC_TOTAL.test(l) && !/sub/i.test(l)) {
-      const n = m || (rows[i + 1] || '').match(price);
+      // OCR often puts the amount a few lines below its label ("TOTAL" / "OCTOPUS" / "303.20").
+      const n = m || rows.slice(i + 1, i + 5).map(r => r.match(/^(-?)\$?\s?(\d{1,5}(?:,\d{3})*\.\d{2})$/)).find(Boolean);
       if (n) { total = Number(n[2].replace(/,/g, '')); break; }
       continue;
     }
     if (RC_SKIP.test(l) && !(m && RC_DISC.test(l))) { body.push(null); continue; }
+    // "2 @ 19.95" is a quantity note; the line total follows it
+    if (/^\d+\s*[@xX×]\s*\$?\d/.test(l) && !(m && /[@xX×].*\s\S*\d\.\d{2}\s+\S*\d\.\d{2}/.test(l))) { body.push({ qty: true }); continue; }
     const name = (m ? l.slice(0, m.index) : l).trim();
     body.push({ name, amt: m ? Number(m[2].replace(/,/g, '')) * (m[1] || m[3] ? -1 : 1) : null, worded: /[A-Za-z一-鿿]{2,}/.test(name) });
   }
-  const lines = [], bare = body.filter(b => b && b.amt !== null && !b.worded);
-  if (body.filter(b => b && b.amt !== null && b.worded).length < 2 && bare.length >= 2) {
-    // The photo came back column by column (all names, then all prices): pair the last names with the prices.
-    const names = body.filter(b => b && b.amt === null && b.worded).map(b => b.name);
-    if (names.length >= bare.length) names.slice(-bare.length).forEach((n, i) => lines.push([n, bare[i].amt]));
-  } else {
-    // A name on its own line takes the price on the next one ("CHICKEN BREAST" / "2 @ 19.95  39.90").
-    let stash = null;
-    for (const b of body) {
-      if (!b) stash = null;
-      else if (b.amt === null) stash = b.worded ? b.name : stash;
-      else if (b.worded) { lines.push([b.name, b.amt]); stash = null; }
-      else if (stash) { lines.push([stash, b.amt]); stash = null; }
-    }
+  // A name takes the price on its own line or the next price line ("CHICKEN BREAST" / "2 @ 19.95" / "39.90").
+  let lines = [], stash = null;
+  for (const b of body) {
+    if (!b) stash = null;
+    else if (b.qty) continue;
+    else if (b.amt === null) stash = b.worded ? b.name : stash;
+    else if (b.worded) { lines.push([b.name, b.amt]); stash = null; }
+    else if (stash) { lines.push([stash, b.amt]); stash = null; }
   }
+  // Some photos come back column by column (all names, then all prices): pair the last names with the prices.
+  const bare = body.filter(b => b && !b.qty && b.amt !== null && !b.worded), names = body.filter(b => b && !b.qty && b.amt === null && b.worded).map(b => b.name);
+  if (lines.length < 2 && bare.length >= 2 && names.length >= bare.length) lines = names.slice(-bare.length).map((n, i) => [n, bare[i].amt]);
   for (const ln of lines) {
     if (ln[1] < 0 || RC_DISC.test(ln[0])) { ln[1] = -Math.abs(ln[1]); ln.push('disc'); continue; }
     const words = wordsOf(ln[0]), c = categorize(ln[0], []);
@@ -1621,6 +1621,8 @@ function selfTest() {
   r1.lines[5][2] = '쇼핑';
   eq(receiptGroups(r1.lines).map(g => [g.category, g.amount, g.lines.length]), [['식비', 93.7, 3], ['쇼핑', 73.3, 3]], 'receipt groups, discount off the biggest');
   const r2 = parseReceipt('PARKNSHOP 百佳\n牛奶 2L\n廁紙 10卷\n香蕉\n25.90\n45.00\n12.50\n合計 83.40');
+  const r3 = parseReceipt('WELLCOME\nTel: 2569 1234\nWLCM FRESH MILK 2L\n32.90\nCHICKEN BREAST\n2 @ 19.95\n39.90\nTEMPO TISSUE 10PK\n32.90\nBONUS DISC\n-8.00\nSUBTOTAL\n97.70\nTOTAL\nOCTOPUS\nREMAINING VALUE\n97.70\n97.70\n215.40');
+  eq([r3.total, r3.lines.map(l => [l[0], l[1], l[2]])], [97.7, [['WLCM FRESH MILK 2L', 32.9, '식비'], ['CHICKEN BREAST', 39.9, '식비'], ['TEMPO TISSUE 10PK', 32.9, '쇼핑'], ['BONUS DISC', -8, 'disc']]], 'receipt: OCR puts each price on its own line');
   eq([r2.shop, r2.total, r2.lines.map(l => [l[0], l[1], l[2]])], ['PARKnSHOP', 83.4, [['牛奶 2L', 25.9, '식비'], ['廁紙 10卷', 45, '쇼핑'], ['香蕉', 12.5, '식비']]], 'receipt in columns, chinese');
   eq(ps('어제 점심 사십오 점 오 커피 삼십'), ['2026-12-20', [['점심', 45.5, 'expense', '식비', false], ['커피', 30, 'expense', '식비', false]]], 'two items');
   eq(ps('월급 이만 오천'), [T, [['월급', 25000, 'income', '급여', false]]], 'salary');
@@ -1726,7 +1728,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.8.1';
+const APP_VERSION = '3.8.2';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
