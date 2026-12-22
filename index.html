@@ -919,6 +919,9 @@ function calendarCells(rows, month) {
 const heat = (v, max) => max > 0 && v > 0 ? Math.round(Math.sqrt(v / max) * 70) + 8 : 0;
 
 // An entry the user already recorded that looks like this emailed payment (same day, amount and type).
+// An emailed payment for the same receipt: same amount, paid on the scan day or the day before.
+const receiptTwin = (pending, amount, today) => pending.find(p => p.type === 'expense' && Math.abs(p.amount - amount) < 0.005
+  && (p.date === today || p.date === shiftDate(today, -1))) || null;
 const looksRecorded = (p, rows) => rows.find(x => !String(x.id).startsWith('gm-') && x.date === p.date && x.type === p.type && Math.abs(x.amount - p.amount) < 0.005) || null;
 
 // Average 급여 entry in the current HK tax year (1 Apr - 31 Mar).
@@ -1793,6 +1796,9 @@ function selfTest() {
 
   // Emailed payments
   const pend = { id: 'gm-1', date: '2026-12-05', type: 'expense', amount: 45.5, memo: '' };
+  eq([receiptTwin([{ id: 'gm-1', type: 'expense', amount: 5, date: '2026-12-22' }], 5, '2026-12-22')?.id, receiptTwin([{ id: 'gm-1', type: 'expense', amount: 5, date: '2026-12-21' }], 5, '2026-12-22')?.id,
+      receiptTwin([{ id: 'gm-1', type: 'expense', amount: 5, date: '2026-12-19' }], 5, '2026-12-22'), receiptTwin([{ id: 'gm-1', type: 'expense', amount: 6, date: '2026-12-22' }], 5, '2026-12-22')],
+    ['gm-1', 'gm-1', null, null], 'receipt clears the emailed payment for the same purchase');
   eq([looksRecorded(pend, rows)?.id, looksRecorded({ ...pend, amount: 46 }, rows), looksRecorded({ ...pend, id: 'gm-2' }, [{ ...pend, id: 'gm-1' }])], [2, null, null], 'emailed payment already recorded?');
 
   // Auto-record
@@ -1808,7 +1814,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.9.7';
+const APP_VERSION = '3.9.8';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2545,7 +2551,14 @@ $('rc').addEventListener('click', async e => {
     for (const l of rcp.lines) if (l[2] && l[2] !== 'disc') learned[receiptKey(l[0])] = l[2];
     localStorage.rcLearn = JSON.stringify(learned);
     rcp = null; $('rc').hidden = true; $('rc').innerHTML = '';
-    toast(`기록됨 · ${name} ${saved.length}건` + queuedNote(sent));
+    // the same purchase may also be waiting as an emailed payment: clear it so it isn't recorded twice
+    const paid = round2(saved.reduce((t, x) => t + x.amount, 0));
+    const twin = receiptTwin(data.pending || [], paid, todayStr());
+    if (twin) {
+      data.pending = data.pending.filter(x => x.id !== twin.id); persist();
+      api({ action: 'pendingDismiss', id: twin.id }).catch(() => {});
+    }
+    toast(`기록됨 · ${name} ${saved.length}건` + queuedNote(sent) + (twin ? ' · 메일 결제도 정리했어' : ''));
     reactToSave(saved, before);
   }
 });
