@@ -88,7 +88,10 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 #sum .insight { font-size: 17px; }
 #sum .insight small { display: block; opacity: .7; font-size: 14px; }
 #sum .month { position: relative; }
-#sum .qbtn { position: absolute; left: 0; font-size: 24px; }
+#sum .qbtn { position: absolute; left: 0; width: 48px; height: 48px; font-size: 30px; line-height: 1; font-weight: 700; color: var(--ink);
+  --r: 50%; --b: var(--chip); --bc: var(--ink); }
+#sum .qbtn::before { border-width: 2.5px; }
+#sum .qbtn.on { --b: var(--sel); color: var(--on-sel); }
 #sum .totals { margin-bottom: 12px; }
 #sumChart { margin: 0 0 12px; padding: 12px 10px; }
 #sumChart .donut { width: 132px; height: 132px; }
@@ -482,19 +485,19 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
   <section id="sum" class="view">
     <div class="month">
-      <button class="qbtn" id="qBtn" aria-label="검색">⌕</button>
+      <button class="rough qbtn" id="qBtn" aria-label="검색">⌕</button>
       <button id="prev" aria-label="이전 달">◀</button>
       <h1 class="title" id="monthLabel"></h1>
       <button id="next" aria-label="다음 달">▶</button>
     </div>
+    <label class="rough field" id="qRow" hidden><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
+    <p class="qtotal" id="qtotal"></p>
     <div class="rough totals card" id="sumTotals">
       <div><span class="lbl">수입</span><span class="big inc" id="tInc"></span></div>
       <div><span class="lbl">지출</span><span class="big exp" id="tExp"></span></div>
       <div><span class="lbl">잔액</span><span class="big" id="tBal"></span></div>
     </div>
     <div class="rough chart card" id="sumChart"><div class="donut" id="donut"></div><ul class="legend" id="legend"></ul></div>
-    <label class="rough field" id="qRow" hidden><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="검색 (메모·카테고리, 전체 기간)" autocomplete="off"></label>
-    <p class="qtotal" id="qtotal"></p>
     <ul class="list" id="list"></ul>
   </section>
 
@@ -1984,7 +1987,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.13.3';
+const APP_VERSION = '3.13.4';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2426,6 +2429,9 @@ function renderSum() {
     : legendOpen && cats.length > 5 ? '<li class="more" data-more>접기 ▴</li>' : '');
 
   const q = $('q').value.trim();
+  // while searching, results come right under the search box
+  $('sumTotals').style.display = $('sumChart').style.display = q ? 'none' : '';
+  $('list').classList.toggle('rough', !!q); $('list').classList.toggle('card', !!q);   // results in a bordered card like the rest
   let list = cur.rows;
   $('qtotal').textContent = '';
   if (q) {
@@ -2819,10 +2825,10 @@ $('list').addEventListener('click', e => {
 });
 // search lives behind ⌕; open with a query (a legend row) or empty, close clears it
 function openSearch(q) {
-  $('qRow').hidden = false; if (q !== undefined) $('q').value = q;
+  $('qRow').hidden = false; $('qBtn').classList.add('on'); if (q !== undefined) $('q').value = q;
   renderSum(); scrollTo(0, 0); if (q === undefined) $('q').focus();
 }
-$('qBtn').onclick = () => { if ($('qRow').hidden) openSearch(); else { $('qRow').hidden = true; $('q').value = ''; renderSum(); } };
+$('qBtn').onclick = () => { if ($('qRow').hidden) openSearch(); else { $('qRow').hidden = true; $('qBtn').classList.remove('on'); $('q').value = ''; renderSum(); } };
 $('legend').addEventListener('click', e => {
   if (e.target.closest('[data-more]')) { legendOpen = !legendOpen; renderSum(); return; }
   const b = e.target.closest('[data-q]'); if (b) openSearch(b.dataset.q);
