@@ -760,9 +760,9 @@ const RC_SKIP = /^(?:tel|date|time|receipt|cashier|member\s*(?:no|card|id|#)|cha
 const RC_TOTAL = /(?:^|\s)(?:total|amount due)|合計|合计|總計|總數|總額|總金額|应付|應付|實付|實際支付|付款總額/i;
 const RC_NOT_TOTAL = /sub|saving|qty|items?\b|disc|point|pts|件數/i;   // "TOTAL SAVINGS 3.00" is not the total
 const RC_DISC = /\bdisc(?:ount)?\b|\bcoupon\b|優惠|折扣/i;
-const RC_FEE = /service\s*charge|服務費|加一|\btips?\b/i;   // added on top, like a discount the other way
+const RC_FEE = /service\s*charge|^service$|服務費|加一|\btips?\b/i;   // added on top, like a discount the other way
 // a restaurant bill: lines we can't place are food
-const RC_EATERY = /餐廳|茶餐廳|酒家|酒樓|飯店|麵家|食堂|restaurant|bistro|caf[eé]|diner|kitchen/i;
+const RC_EATERY = /餐廳|茶餐廳|酒家|酒樓|飯店|麵家|食堂|侍應|客人數|restaurant|bistro|caf[eé]|diner|kitchen|\bwaiter\b|\bpeople\s*:?\s*\d/i;
 // OCR text -> { shop, total, lines: [[name, amount, category | 'disc' | null]] }. `learned` maps receiptKey -> category.
 function parseReceipt(text, learned = {}) {
   const shop = (SHOPS.find(([re]) => re.test(text)) || [, ''])[1];
@@ -773,9 +773,18 @@ function parseReceipt(text, learned = {}) {
   // Each row becomes a label (with or without its price) or a bare price. Labels we don't want (subtotal, phone,
   // savings) still keep their place, because in two-column receipts the prices are matched to labels by position.
   const body = [];
-  for (const raw of String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean)) {
-    const l = raw.replace(/^(?:HK\$?|HKD)\s*(?=-?\d)/i, '');   // "HK 342.00"
-    const m = l.match(price);
+  const rows = String(text).split(/\r?\n/).map(l => l.trim().replace(/^(?:HK\$?|HKD)\s*(?=-?\d)/i, '')).filter(Boolean);   // "HK 342.00"
+  // Some shops print whole dollars ("328", "909"). Only then does a line that is just a number count as a price.
+  const bareInt = /^(-?)\$?\s?(\d{1,5})(-?)$/;
+  const whole = rows.filter(r => bareInt.test(r)).length > rows.filter(r => price.test(r)).length;
+  // On whole-dollar receipts the table number and order number above the item list look like prices;
+  // when there is a column header ("Qty Food / Amount", "數量 項目 金額"), items start after it.
+  const header = whole ? rows.findIndex(r => /^(?:qty|amount|price|item)\b|\b(?:qty|amount)$|數量|項目|金額$|價錢/i.test(r) && !RC_TOTAL.test(r)) : -1;
+  for (let i = header + 1; i < rows.length; i++) {
+    const l = rows[i];
+    let m = l.match(price) || (whole ? l.match(bareInt) : null);
+    // a small number right before a name is that item's quantity ("1" / "Sp Soup"), not a price
+    if (m && whole && !l.match(price) && Number(m[2]) <= 20 && rows[i + 1] && /[A-Za-z]{2,}|[一-鿿]/.test(rows[i + 1]) && !price.test(rows[i + 1]) && !bareInt.test(rows[i + 1])) continue;
     // "2 @ 19.95" is a quantity note; the line total follows it
     if (/^\d+\s*[@xX×]\s*\$?\d/.test(l) && !(m && /[@xX×].*\s\S*\d\.\d{2}\s+\S*\d\.\d{2}/.test(l))) continue;
     const name = (m ? l.slice(0, m.index) : l).trim().replace(/^\d{1,3}\s+(?=\D)/, '');   // "1 晚餐 A" -> "晚餐 A"
@@ -791,7 +800,7 @@ function parseReceipt(text, learned = {}) {
   let total = null, labels = [];
   const take = (b, amt) => {
     if (b.total) { total = amt; return true; }
-    if (!b.skip) lines.push([b.name, amt]);
+    if (!b.skip && amt !== 0) lines.push([b.name, amt]);   // free items ("Sp Soup 0") are left out
     return false;
   };
   for (let i = 0; i < body.length && total === null; i++) {
@@ -1674,7 +1683,10 @@ function selfTest() {
   eq(receiptGroups(rbill.lines).map(g => [g.category, g.amount]), [['식비', 342]], 'service charge is added to the food group');
   const rsize = parseReceipt('DOWNY DETERGENT 2.2L\n54.90\nEVIAN WATER 1.5L\n8.50\nTOTAL\n63.40');
   eq([rsize.total, rsize.lines.map(l => l.slice(0, 2))], [63.4, [['DOWNY DETERGENT 2.2L', 54.9], ['EVIAN WATER 1.5L', 8.5]]], 'a size at the end of a name is not its price (N2)');
-    const rr = parseReceipt('WELLCOME\nCOCA COLA NO SUGAR 2L 15.90\nMEMBER PRICE MILK 20.00\nDISCOVERY CHIPS 12.00\n菜 8.00\nWATER 1.5L 8.5\nTOTAL SAVINGS 3.00\nTOTAL 64.40');
+    const rbrick = parseReceipt('22\nwaiter Tony\nBRICK LANE\nOrdNo J190202014\n2019/02/18 21:08:13 people 2\n(the1print)\nQty Food\nAmount\n1 Sp Soup\n0\n1\nsp Salad\n0\n1\nSP Prime Rib\n328\n1\nDaily Soup\n75\n1\nPrawn & Scallop Salad\n138\n1\nTruffle Angel hair\n168\n1\nPancake berres\n88\n1\nadd cake\n30\n1\nSet coffee\nSubTotal\n827\nService\n82.7\nDiscount\n0\nTotal\n909\nG/F, 17-23 Minden Avenue, TST, Kowloon\n27210628');
+  eq([rbrick.total, rbrick.lines], [909, [['SP Prime Rib', 328, '식비'], ['Daily Soup', 75, '식비'], ['Prawn & Scallop Salad', 138, '식비'], ['Truffle Angel hair', 168, '식비'], ['Pancake berres', 88, '식비'], ['add cake', 30, '식비'], ['Service', 82.7, 'disc']]],
+    'whole-dollar receipt with quantities on their own lines, free items and a service fee');
+  const rr = parseReceipt('WELLCOME\nCOCA COLA NO SUGAR 2L 15.90\nMEMBER PRICE MILK 20.00\nDISCOVERY CHIPS 12.00\n菜 8.00\nWATER 1.5L 8.5\nTOTAL SAVINGS 3.00\nTOTAL 64.40');
   eq([rr.total, rr.lines.map(l => [l[0], l[1], l[2]])], [64.4, [['COCA COLA NO SUGAR 2L', 15.9, '식비'], ['MEMBER PRICE MILK', 20, '식비'], ['DISCOVERY CHIPS', 12, '식비'], ['菜', 8, null], ['WATER 1.5L', 8.5, '식비']]],
     'receipt: product names with NO/MEMBER/DISC, one-character names, one-decimal prices, TOTAL SAVINGS');
   // receipts
@@ -1795,7 +1807,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.9.5';
+const APP_VERSION = '3.9.6';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2489,7 +2501,7 @@ async function receiptJpeg(file) {
 function renderReceipt() {
   const { shop, total, lines, open, moving } = rcp;
   const groups = receiptGroups(lines), unk = lines.filter(l => !l[2]), disc = lines.find(l => l[2] === 'disc');
-  const read = round2(lines.reduce((t, l) => t + l[1], 0)), ok = total !== null && Math.abs(read - total) < .01;
+  const read = round2(lines.reduce((t, l) => t + l[1], 0)), ok = total !== null && Math.abs(read - total) < (Number.isInteger(total) ? 1 : .01);
   const chipRow = i => `<div class="mini">${CATS.expense.map(([c, ic]) => `<button class="rough${lines[i][2] === c ? ' on' : ''}" data-i="${i}" data-c="${c}"><i>${ic}</i>${c}</button>`).join('')}</div>`;
   const unkHTML = unk.map(l => `<div class="rough grp unk"><div class="top"><span class="what"><code>${esc(l[0])}</code></span><span class="amt">HK$ ${fmt(l[1])}</span></div>
       <div class="ask">이건 뭐야? 골라주면 다음부턴 알아서 할게</div>${chipRow(lines.indexOf(l))}</div>`).join('');
