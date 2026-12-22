@@ -108,9 +108,11 @@ function readConfig() {
   return out;
 }
 
-// Only the total budget and per-category budgets can be stored.
+// Only the total budget, per-category budgets and "skip:auto-…" marks (a deleted automatic entry,
+// so the other device doesn't add it back) can be stored.
 function setConfig(key, value) {
-  const ok = key === 'budget' || (typeof key === 'string' && key.startsWith('cat:') && EXPENSE_CATS.includes(key.slice(4)));
+  const ok = key === 'budget' || (typeof key === 'string' && key.startsWith('cat:') && EXPENSE_CATS.includes(key.slice(4)))
+    || (typeof key === 'string' && /^skip:auto-[\w-]{1,100}$/.test(key) && Number(value) === 1);
   const v = Number(value);
   if (!ok || value === '' || value === null || !isFinite(v) || v < 0 || v > 10000000) throw new Error('bad config');
   const sh = sheet('config');
@@ -130,7 +132,7 @@ function toRow(name, o) {
   return HEAD[name].map(k => {
     if (k === 'amount') return amount;
     const s = String(o[k] == null ? '' : o[k]).slice(0, 200);
-    return /^[=+@]/.test(s) ? "'" + s : s; // never let user text run as a formula
+    return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; // never let user text run as a formula
   });
 }
 
@@ -225,7 +227,7 @@ function scanPayments() {
     const p = parsePayment(m.subject, m.from, m.text, m.internalDate);
     if (!p) continue;
     const row = { id: 'gm-' + id, date: p.date, type: p.type, amount: p.amount, memo: p.memo, source: p.source, status: '', createdAt: new Date().toISOString() };
-    sheet('pending').appendRow(HEAD.pending.map(k => k === 'amount' ? row.amount : String(row[k]).replace(/^([=+@])/, "'$1")));
+    sheet('pending').appendRow(HEAD.pending.map(k => k === 'amount' ? row.amount : String(row[k]).replace(/^([=+\-@\t\r])/, "'$1")));
     found.push(row);
   }
   return found;
