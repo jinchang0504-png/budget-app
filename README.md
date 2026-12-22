@@ -123,3 +123,10 @@ Plan: `C:\Users\jinch\.claude\plans\wild-knitting-truffle.md`.
 ## 3.6.1 (2026-12-22)
 - Voice: MTR is recognized however dictation spells it ("M.T.R.", "M T R", "MTR12", "MTR역", "엠티 알", "MT 알", "empty are"). `fixSpeech()` joins spelled-out codes and splits codes glued to a number or Korean word before parsing (single-letter codes like a21 and f45 stay whole).
 - More transport words (subway, metro, cab, toll, top-up, 탑업, 교통카드 …) and 일렉트릭 for HK Electric.
+
+## 3.7.0 (2026-12-22)
+- Receipt photos: the 🧾 영수증 button next to the mic picks or takes a photo. The app shrinks it (2400 px, JPEG) and sends it to Apps Script, which reads the text with Google Drive's OCR (action `ocr`: uploads it as a temporary Google Doc, exports the text, deletes the file; scope `drive.file`). The photo is not kept.
+- `parseReceipt()` finds the shop, the TOTAL line and the item lines (price at the end of a line, a name on its own line followed by a price line, or names and prices in two columns), and treats DISC / 優惠 lines as discounts. Each line gets a category from what this device learned before (`localStorage.rcLearn`, keyed by `receiptKey()`, which drops sizes like 2L/10PK), then `RECEIPT_WORDS` (household before food, English and Chinese), then the general keyword table. Unknown lines must be picked before saving.
+- The confirm card shows unknown lines first, then one card per category (expandable, lines can be moved), whether the read lines add up to the receipt total, and saves one entry per category ("Wellcome 영수증 (12)"). The discount comes off the biggest group.
+- Apps Script was redeployed as version 7 of the same deployment (URL unchanged); the new Drive scope needs a one-time approval in the Apps Script editor.
+- ponytail: learned receipt lines are per device; the receipt date is the day it's scanned.

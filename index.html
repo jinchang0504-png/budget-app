@@ -149,6 +149,30 @@ body {
 .mic.on { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.07); } }
 .langchip { display: block; margin: 0 auto 4px; padding: 1px 12px; min-height: 28px; font-size: 14px; --b: var(--chip); --r: 12px 6px 10px 7px; }
+.inrow { display: flex; align-items: center; justify-content: center; gap: 18px; margin-left: 82px; }
+.cam { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; --r: 50%; --b: var(--chip); }
+.cam span { font-size: 24px; line-height: 1; filter: grayscale(1) sepia(.5) brightness(1.4); }
+.cam small { font-size: 12px; }
+#rc { margin: 6px 0 10px; }
+.scan { position: relative; width: 170px; margin: 4px auto 8px; transform: rotate(-2deg); box-shadow: 0 6px 18px #0008; overflow: hidden; line-height: 0; }
+.scan img { width: 100%; max-height: 300px; object-fit: cover; object-position: top; }
+.scan .beam { position: absolute; left: 0; right: 0; height: 26px; background: linear-gradient(transparent, #ffb44a88, transparent); animation: beam 1.3s ease-in-out infinite alternate; }
+@keyframes beam { from { top: -20px; } to { top: 100%; } }
+.rhead { font-size: 18px; } .rhead .small { display: block; }
+.rcheck { font-size: 15px; margin: 2px 0 8px; } .rcheck.ok { color: #b5e39a; } .rcheck.bad { color: var(--bad); }
+.grp { padding: 8px 8px; margin-bottom: 8px; --b: var(--chip); }
+.grp .top { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.grp .what { font-size: 19px; }
+.grp .amt { font: 30px/1.1 'East Sea Dokdo', cursive; }
+.grp .n { font-size: 14px; opacity: .7; text-decoration: underline; }
+.grp ul { list-style: none; padding: 0; margin: 6px 0 0; font-size: 14px; text-align: left; }
+.grp li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 4px; border-top: 1px dashed var(--line); }
+.grp li code { font: 13px ui-monospace, Menlo, monospace; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp li > span { white-space: nowrap; }
+.grp li .move { font-size: 12px; opacity: .6; text-decoration: underline; }
+.grp.unk { --bc: var(--bad); }
+.grp.unk code { font: 15px ui-monospace, Menlo, monospace; }
+.grp.unk .ask { font-size: 15px; color: var(--bad); }
 .says { min-height: 24px; font-size: 17px; opacity: .8; margin-bottom: 6px; }
 .typebox { display: flex; gap: 8px; margin-bottom: 8px; }
 .typebox .field { flex: 1; }
@@ -309,9 +333,14 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
       <ul id="pendList"></ul>
     </div>
 
-    <button class="mic rough" id="mic"><span aria-hidden="true">🎙</span><small id="micLbl">눌러서 말하기</small></button>
+    <div class="inrow">
+      <button class="mic rough" id="mic"><span aria-hidden="true">🎙</span><small id="micLbl">눌러서 말하기</small></button>
+      <button class="cam rough" id="cam"><span aria-hidden="true">🧾</span><small>영수증</small></button>
+    </div>
+    <input type="file" id="camFile" accept="image/*" hidden>
     <button class="langchip rough" id="micLang"></button>
     <div class="says" id="says"></div>
+    <div id="rc" hidden></div>
     <div class="typebox" id="typebox" hidden>
       <label class="rough field"><input id="typed" placeholder="예: 점심 45 커피 30" enterkeyhint="done" autocomplete="off"></label>
       <button class="rough" id="typedGo">확인</button>
@@ -524,7 +553,7 @@ KEYWORDS.push(
   ['expense', '헌금', ['offering', 'tithe', 'tithes', 'donation', 'church']],
   ['expense', '식비', ['breakfast', 'brunch', 'supper', 'meal', 'snack', 'snacks', 'groceries', 'grocery', 'supermarket', 'wellcome', 'parknshop', '=food', 'drink', '=tea', 'boba', 'beer', 'restaurant', 'takeaway', 'takeout', 'mcdonald', 'mcdonalds', 'kfc', 'sushi', 'ramen', 'noodles', 'rice', 'bakery', 'bread', 'water', 'juice', '7-11']],
   ['expense', '교통', ['=bus', 'minibus', 'ferry', 'tram', '=mtr', 'train', 'octopus', 'transport', 'fare', 'parking', 'petrol', 'gas', 'flight', 'airport',
-    'subway', 'metro', 'underground', '=cab', 'lyft', 'commute', 'toll', 'tunnel', 'topup', 'top-up', 'shuttle', 'ride', 'kmb', 'citybus', '=lrt']],
+    'subway', 'metro', 'underground', '=cab', 'lyft', 'commute', 'toll', 'tunnel', 'topup', 'top-up', 'shuttle', '=ride', 'kmb', 'citybus', '=lrt']],
   ['expense', '주거', ['rent', 'rental', 'landlord', 'mortgage']],
   ['expense', '공과금', ['electricity', 'electric', '=clp', 'phone', 'mobile', 'internet', 'wifi', 'broadband', 'utilities', 'utility', 'netflix', 'spotify', 'subscription', 'icloud']],
   ['expense', '건강', ['=gym', 'fitness', 'doctor', 'clinic', 'dentist', 'medicine', 'pharmacy', 'watsons', 'mannings', 'hospital', 'vitamin', 'vitamins', 'haircut', 'barber', 'salon']],
@@ -581,6 +610,8 @@ function normalizeNumbers(text) {
   return out.join(' ');
 }
 
+const hasKeyword = (words, keys) => keys.some(k => wholeOnly(k) ? words.includes(k.replace(/^=/, '')) : words.some(w => w.includes(k)));
+
 // Category for a memo: the user's own history first (ignoring 기타), then the keyword table. null = unknown.
 function categorize(memo, rows) {
   const words = wordsOf(memo);
@@ -594,7 +625,7 @@ function categorize(memo, rows) {
   const best = Object.entries(hits).sort((a, b) => b[1].n - a[1].n || b[1].last.localeCompare(a[1].last))[0];
   if (best) { const [type, category] = best[0].split('|'); return { type, category }; }
   for (const [type, category, keys] of KEYWORDS) {
-    if (keys.some(k => wholeOnly(k) ? words.includes(k.replace(/^=/, '')) : words.some(w => w.includes(k)))) return { type, category };
+    if (hasKeyword(words, keys)) return { type, category };
   }
   return null;
 }
@@ -671,6 +702,83 @@ function parseSpeech(text, rows, today = todayStr()) {
     from = m.index + m[0].length;
   });
   return { date, items };
+}
+
+// ---------- Receipts ----------
+// Supermarket lines are checked against these first (household before food, so "TOILET" isn't food's "oil").
+const RECEIPT_WORDS = [
+  ['쇼핑', ['tissue', 'toilet', 'towel', 'paper', 'detergent', 'softener', 'bleach', 'soap', 'shampoo', 'conditioner', 'toothpaste', 'toothbrush', 'floss',
+    'mouthwash', 'wrap', 'foil', '=bag', '=bags', 'garbage', 'trash', 'sponge', 'cleaner', 'wipes', 'razor', 'battery', 'batteries', 'lotion', 'deodorant',
+    'diaper', 'glad', 'ziploc', 'kleenex', 'tempo', 'downy', 'dettol', 'colgate', 'darlie', 'nivea', 'pantene', 'bulb',
+    '紙巾', '廁紙', '厕纸', '洗衣', '洗潔精', '洗洁精', '牙膏', '牙刷', '洗頭水', '洗髮', '沐浴露', '保鮮紙', '垃圾袋', '電池']],
+  ['식비', ['milk', '=egg', 'eggs', 'banana', 'apple', 'orange', 'grape', 'mango', 'berry', 'berries', 'lemon', 'kiwi', 'melon', 'fruit', '=veg', 'vegetable',
+    'broccoli', 'cabbage', 'lettuce', 'spinach', 'choy', 'tomato', 'potato', 'onion', 'garlic', 'ginger', 'carrot', 'mushroom', 'corn', 'bean',
+    'chicken', 'pork', 'beef', 'lamb', 'fish', 'salmon', 'tuna', '=cod', 'shrimp', 'prawn', 'mince', 'sausage', '=ham', 'bacon', 'cheese', 'yogurt',
+    'yoghurt', 'butter', 'cream', 'tofu', 'kimchi', 'ramyun', 'ramen', 'noodle', 'udon', 'pasta', 'spaghetti', 'cereal', '=oat', 'oats', 'oatmeal',
+    'granola', 'flour', 'sugar', 'salt', 'sauce', '=sce', '=soy', '=oil', 'vinegar', 'ketchup', 'mayo', 'coke', 'cola', 'soda', 'sprite', 'pepsi',
+    'chips', 'crisps', 'chocolate', 'choc', 'biscuit', 'cookie', 'candy', 'nuts', 'almond', 'peanut', 'coffee', '=tea', 'juice', 'water', 'drink',
+    'beer', 'wine', 'bread', 'toast', 'rice', 'dumpling', 'frozen', 'snack', 'cake', '=jam', 'honey', 'sesame', 'seaweed', 'nori', 'lkk', 'nissin', 'nongshim',
+    '牛奶', '雞蛋', '鷄蛋', '鸡蛋', '麵包', '面包', '白米', '蔬菜', '菜心', '白菜', '豬肉', '猪肉', '雞肉', '鸡肉', '雞翼', '雞胸', '牛肉', '三文魚', '水果',
+    '生果', '蘋果', '香蕉', '飲品', '汽水', '可樂', '果汁', '零食', '餅乾', '朱古力', '醬油', '豉油', '蠔油', '杯麵', '即食麵', '公仔麵', '出前一丁', '豆腐',
+    '乳酪', '芝士', '薯片', '啤酒', '礦泉水', '蒸餾水']],
+];
+const SHOPS = [[/wellcome|惠康/i, 'Wellcome'], [/park ?n ?shop|百佳/i, 'PARKnSHOP'], [/aeon|永旺/i, 'AEON'], [/market ?place/i, 'Market Place'],
+  [/city.?super/i, "city'super"], [/yata|一田/i, 'YATA'], [/donki|驚安/i, 'Donki'], [/7-eleven|7-11|7 eleven/i, '7-Eleven'], [/circle ?k/i, 'Circle K'],
+  [/watsons|屈臣氏/i, 'Watsons'], [/mannings|萬寧/i, 'Mannings'], [/ikea|宜家/i, 'IKEA'], [/daiso/i, 'Daiso'], [/fusion/i, 'Fusion'], [/jasons/i, 'Jasons']];
+// What a line is remembered by: "WLCM FRESH MILK 2L" -> "WLCM FRESH MILK" (sizes and counts change, the product doesn't).
+const receiptKey = name => String(name).toUpperCase().replace(/\d+(?:\.\d+)?\s*(?:KG|G|ML|L|S|PK|P|PCS|X\d+)?(?![A-Z])/g, ' ')
+  .replace(/[^A-Z\u4e00-\u9fff&]+/g, ' ').trim();
+const RC_SKIP = /\b(?:tel|date|time|receipt|cashier|member|change|cash|octopus|visa|master|card|payment|tender|subtotal|qty|thank|www|http|invoice|points|no)\b|電話|日期|時間|收據|收銀|會員|找續|現金|八達通|小計|多謝|積分|^#/i;
+const RC_TOTAL = /(?:^|\s)(?:total|合計|合计|總計|總數|總額|amount due|應付)/i;
+const RC_DISC = /disc|discount|coupon|優惠|折扣|折/i;
+// OCR text -> { shop, total, lines: [[name, amount, category | 'disc' | null]] }. `learned` maps receiptKey -> category.
+function parseReceipt(text, learned = {}) {
+  const shop = (SHOPS.find(([re]) => re.test(text)) || [, ''])[1];
+  const price = /(-?)\$?\s?(\d{1,5}(?:,\d{3})*\.\d{2})(-?)\s*[A-Z*]?$/;
+  const body = [];
+  let total = null;
+  const rows = String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  for (let i = 0; i < rows.length; i++) {
+    const l = rows[i], m = l.match(price);
+    if (RC_TOTAL.test(l) && !/sub/i.test(l)) {
+      const n = m || (rows[i + 1] || '').match(price);
+      if (n) { total = Number(n[2].replace(/,/g, '')); break; }
+      continue;
+    }
+    if (RC_SKIP.test(l) && !(m && RC_DISC.test(l))) { body.push(null); continue; }
+    const name = (m ? l.slice(0, m.index) : l).trim();
+    body.push({ name, amt: m ? Number(m[2].replace(/,/g, '')) * (m[1] || m[3] ? -1 : 1) : null, worded: /[A-Za-z一-鿿]{2,}/.test(name) });
+  }
+  const lines = [], bare = body.filter(b => b && b.amt !== null && !b.worded);
+  if (body.filter(b => b && b.amt !== null && b.worded).length < 2 && bare.length >= 2) {
+    // The photo came back column by column (all names, then all prices): pair the last names with the prices.
+    const names = body.filter(b => b && b.amt === null && b.worded).map(b => b.name);
+    if (names.length >= bare.length) names.slice(-bare.length).forEach((n, i) => lines.push([n, bare[i].amt]));
+  } else {
+    // A name on its own line takes the price on the next one ("CHICKEN BREAST" / "2 @ 19.95  39.90").
+    let stash = null;
+    for (const b of body) {
+      if (!b) stash = null;
+      else if (b.amt === null) stash = b.worded ? b.name : stash;
+      else if (b.worded) { lines.push([b.name, b.amt]); stash = null; }
+      else if (stash) { lines.push([stash, b.amt]); stash = null; }
+    }
+  }
+  for (const ln of lines) {
+    if (ln[1] < 0 || RC_DISC.test(ln[0])) { ln[1] = -Math.abs(ln[1]); ln.push('disc'); continue; }
+    const words = wordsOf(ln[0]), c = categorize(ln[0], []);
+    ln.push(learned[receiptKey(ln[0])] || (RECEIPT_WORDS.find(([, ks]) => hasKeyword(words, ks)) || [])[0] || (c && c.type === 'expense' ? c.category : null));
+  }
+  return { shop, total, lines };
+}
+// Lines -> one entry per category; the discount comes off the biggest group.
+function receiptGroups(lines) {
+  const groups = {};
+  for (const l of lines) if (l[2] && l[2] !== 'disc') (groups[l[2]] ||= []).push(l);
+  const sum = a => round2(a.reduce((t, l) => t + l[1], 0));
+  const big = Object.keys(groups).sort((a, b) => sum(groups[b]) - sum(groups[a]))[0];
+  const disc = sum(lines.filter(l => l[2] === 'disc'));
+  return Object.entries(groups).map(([category, ls]) => ({ category, lines: ls, amount: round2(sum(ls) + (category === big ? disc : 0)) }));
 }
 
 function summarize(rows, month) {
@@ -1475,6 +1583,18 @@ function selfTest() {
   eq(ps('MTR역 십이'), [T, [['MTR 역', 12, 'expense', '교통', false]]], 'mtr glued to 역');
   eq(ps('a21 버스 40')[1][0][0], 'a21 버스', 'a21 stays one word');
   eq(ps('subway 15')[1][0][3], '교통', 'en subway');
+  // receipts
+  const RC1 = `WELLCOME 惠康\nTel: 2345 6789\n2026-12-22 18:03\nWLCM FRESH MILK 2L 32.90\nFREE RANGE EGGS 10S 28.90\nCHICKEN BREAST\n 2 @ 19.95 39.90\nTEMPO TOILET ROLL 10PK 32.90 A\nCOLGATE FLUORIDE TOOTHPASTE 18.90\nMYSTERY THING 21.50\nBONUS DISC -8.00\nSUBTOTAL 167.10\nTOTAL 167.10\nOCTOPUS 167.10\nTHANK YOU`;
+  const r1 = parseReceipt(RC1);
+  eq([r1.shop, r1.total], ['Wellcome', 167.1], 'receipt shop + total');
+  eq(r1.lines.map(l => [l[0], l[1], l[2]]), [['WLCM FRESH MILK 2L', 32.9, '식비'], ['FREE RANGE EGGS 10S', 28.9, '식비'], ['CHICKEN BREAST', 39.9, '식비'],
+    ['TEMPO TOILET ROLL 10PK', 32.9, '쇼핑'], ['COLGATE FLUORIDE TOOTHPASTE', 18.9, '쇼핑'], ['MYSTERY THING', 21.5, null], ['BONUS DISC', -8, 'disc']], 'receipt lines');
+  eq(parseReceipt(RC1, { [receiptKey('MYSTERY THING')]: '여가' }).lines[5][2], '여가', 'receipt learned line');
+  eq(receiptKey('WLCM FRESH MILK 2L'), receiptKey('WLCM FRESH MILK 1L'), 'receipt key ignores size');
+  r1.lines[5][2] = '쇼핑';
+  eq(receiptGroups(r1.lines).map(g => [g.category, g.amount, g.lines.length]), [['식비', 93.7, 3], ['쇼핑', 73.3, 3]], 'receipt groups, discount off the biggest');
+  const r2 = parseReceipt('PARKNSHOP 百佳\n牛奶 2L\n廁紙 10卷\n香蕉\n25.90\n45.00\n12.50\n合計 83.40');
+  eq([r2.shop, r2.total, r2.lines.map(l => [l[0], l[1], l[2]])], ['PARKnSHOP', 83.4, [['牛奶 2L', 25.9, '식비'], ['廁紙 10卷', 45, '쇼핑'], ['香蕉', 12.5, '식비']]], 'receipt in columns, chinese');
   eq(ps('어제 점심 사십오 점 오 커피 삼십'), ['2026-12-20', [['점심', 45.5, 'expense', '식비', false], ['커피', 30, 'expense', '식비', false]]], 'two items');
   eq(ps('월급 이만 오천'), [T, [['월급', 25000, 'income', '급여', false]]], 'salary');
   eq(ps('다이소에서 수납함 이백오십'), [T, [['다이소에서 수납함', 250, 'expense', '쇼핑', false]]], '다이소 is a shop, not a number');
@@ -1579,7 +1699,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.6.1';
+const APP_VERSION = '3.7.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2155,6 +2275,94 @@ document.querySelector('nav').addEventListener('click', e => { const b = e.targe
 $('gear').onclick = () => show('set');
 $('back').onclick = () => show('add');
 $('mic').onclick = startListening;
+
+// --- Receipt photo ---
+// ponytail: learned receipt lines live on this device only; move them into the Sheet if two devices scan receipts.
+let rcp = null;
+const rcLearned = () => { try { return JSON.parse(localStorage.rcLearn || '{}'); } catch { return {}; } };
+$('cam').onclick = () => { if (!localStorage.url) return setMood('worried', '⚙에서 먼저 연결해줘!', 'shock'); $('camFile').click(); };
+$('camFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  rcp = null; $('confirm').hidden = true; $('says').textContent = '';
+  const $rc = $('rc'), url = URL.createObjectURL(file);
+  $rc.hidden = false;
+  $rc.innerHTML = `<div class="scan"><img src="${url}" alt=""><div class="beam"></div></div><div class="says">영수증 읽는 중…</div>`;
+  setMood('happy', '영수증 읽는 중… 잠깐만!', 'happy', 8000, 'wave'); Sound.play('zip');
+  try {
+    const { text } = await api({ action: 'ocr', image: await receiptJpeg(file) });
+    const r = parseReceipt(text || '', rcLearned());
+    if (!r.lines.length) throw new Error('글자를 못 찾았어');
+    rcp = { ...r, open: {}, moving: null };
+    renderReceipt();
+    const unk = r.lines.filter(l => !l[2]).length;
+    setMood(unk ? 'worried' : 'happy', unk ? `${unk}개는 처음 보는 거야. 뭐였어?` : `${r.lines.length}개 다 읽었어! 맞지?`, unk ? '' : 'happy', 4000, unk ? null : 'cheer');
+  } catch (err) {
+    $rc.hidden = true; $rc.innerHTML = '';
+    setMood('worried', '영수증을 못 읽었어… 밝은 데서 똑바로 다시 찍어줄래?', 'shock', 4000);
+    toast('영수증 실패: ' + err.message);
+  } finally { URL.revokeObjectURL(url); }
+};
+// Phone photos are big; 2400 px on the long side is plenty for OCR and keeps the upload small.
+async function receiptJpeg(file) {
+  const img = await createImageBitmap(file), k = Math.min(1, 2400 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .85).split(',')[1];
+}
+function renderReceipt() {
+  const { shop, total, lines, open, moving } = rcp;
+  const groups = receiptGroups(lines), unk = lines.filter(l => !l[2]), disc = lines.find(l => l[2] === 'disc');
+  const read = round2(lines.reduce((t, l) => t + l[1], 0)), ok = total !== null && Math.abs(read - total) < .01;
+  const chipRow = i => `<div class="mini">${CATS.expense.map(([c, ic]) => `<button class="rough${lines[i][2] === c ? ' on' : ''}" data-i="${i}" data-c="${c}"><i>${ic}</i>${c}</button>`).join('')}</div>`;
+  const unkHTML = unk.map(l => `<div class="rough grp unk"><div class="top"><span class="what"><code>${esc(l[0])}</code></span><span class="amt">HK$ ${fmt(l[1])}</span></div>
+      <div class="ask">이건 뭐야? 골라주면 다음부턴 알아서 할게</div>${chipRow(lines.indexOf(l))}</div>`).join('');
+  const grpHTML = groups.map(({ category: c, lines: ls, amount }) => `<div class="rough grp"><div class="top"><span class="what">${ICON[c] || ''} ${c}</span><span class="amt">HK$ ${fmt(amount)}</span></div>
+      <button class="n" data-open="${c}">${ls.length}개 ${open[c] ? '접기 ▲' : '보기 ▼'}</button>
+      ${open[c] ? `<ul>${ls.map(l => `<li><code>${esc(l[0])}</code><span>${l[1].toFixed(2)} <button class="move" data-move="${lines.indexOf(l)}">옮기기</button></span></li>`).join('')}</ul>` : ''}
+      ${moving !== null && ls.includes(lines[moving]) ? chipRow(moving) : ''}</div>`).join('');
+  const discHTML = disc ? `<div class="small">할인 ${fmt(round2(lines.filter(l => l[2] === 'disc').reduce((t, l) => t + l[1], 0)))} → 제일 큰 묶음에서 뺐어</div>` : '';
+  const check = total === null ? `<div class="rcheck bad">⚠ 합계 줄을 못 찾았어 · 읽은 합계 HK$ ${fmt(read)}</div>`
+    : ok ? `<div class="rcheck ok">✓ 영수증 합계 HK$ ${fmt(total)} 와 맞아</div>`
+    : `<div class="rcheck bad">⚠ 영수증 합계 ${fmt(total)} ≠ 읽은 합계 ${fmt(read)} · 빠진 줄이 있을 수 있어</div>`;
+  $('rc').hidden = false;
+  $('rc').innerHTML = `<div class="rhead">🧾 ${esc(shop || '영수증')} <span class="small">${lines.filter(l => l[2] !== 'disc').length}개 품목</span></div>
+    ${check}${unkHTML}${grpHTML}${discHTML}
+    <button class="rough btn" id="rcSave" ${unk.length || !groups.length ? 'disabled' : ''}>${unk.length ? `${unk.length}개만 골라줘` : `${groups.length}건으로 기록하기`}</button>
+    <button class="linkbtn" id="rcRetake">다시 찍기</button> <button class="linkbtn" id="rcCancel">취소</button>`;
+}
+$('rc').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t || !rcp) return;
+  if (t.dataset.open) { rcp.open[t.dataset.open] = !rcp.open[t.dataset.open]; rcp.moving = null; renderReceipt(); }
+  else if (t.dataset.move) { rcp.moving = +t.dataset.move; renderReceipt(); }
+  else if (t.dataset.c) {
+    const l = rcp.lines[+t.dataset.i]; l[2] = t.dataset.c; l.picked = true; rcp.moving = null; renderReceipt();
+    setMood('happy', `알겠어, ${t.dataset.c}!`, 'happy', 1500);
+  }
+  else if (t.id === 'rcRetake') $('camFile').click();
+  else if (t.id === 'rcCancel') { rcp = null; $('rc').hidden = true; $('rc').innerHTML = ''; }
+  else if (t.id === 'rcSave') {
+    t.disabled = true;
+    const before = buddyState(), saved = [], name = (rcp.shop || '') + ' 영수증';
+    try {
+      for (const g of receiptGroups(rcp.lines)) {
+        if (g.amount <= 0) continue;
+        const tx = { id: uuid(), date: todayStr(), type: 'expense', amount: g.amount, category: g.category, memo: `${name.trim()} (${g.lines.length})`, createdAt: new Date().toISOString() };
+        await api({ action: 'add', tx });
+        data.tx.push(tx); saved.push(tx); g.done = true;
+      }
+      const learned = rcLearned();
+      for (const l of rcp.lines) if (l[2] && l[2] !== 'disc') learned[receiptKey(l[0])] = l[2];
+      localStorage.rcLearn = JSON.stringify(learned);
+      rcp = null; $('rc').hidden = true; $('rc').innerHTML = '';
+      persist(); toast(`기록됨 · ${name.trim()} ${saved.length}건`);
+      reactToSave(saved, before);
+    } catch (err) {
+      // Groups already saved are dropped from the card so a retry doesn't save them twice.
+      if (saved.length) { const done = new Set(saved.map(x => x.category)); rcp.lines = rcp.lines.filter(l => !done.has(l[2])); persist(); renderReceipt(); }
+      toast('저장 실패: ' + err.message); t.disabled = false;
+    }
+  }
+});
 $('micLang').onclick = () => {
   localStorage.micLang = micLang() === 'en-US' ? 'ko-KR' : 'en-US'; showMicLang();
   setMood('happy', micLang() === 'en-US' ? '이제 영어로 들을게! Say “coffee 30”' : '이제 한국어로 들을게!', 'happy', 2600, 'wave');
