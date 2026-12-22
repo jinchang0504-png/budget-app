@@ -208,7 +208,8 @@ body[data-view=cal] main #cal, body[data-view=tax] main #tax { display: flex; fl
 .daychart[hidden] { display: none; }
 /* sideways swipes change the month, so the browser may only scroll these vertically */
 body:is([data-view=cal], [data-view=sum]) :is(main, .camp) { touch-action: pan-y; }
-html, body { overscroll-behavior-x: none; }
+/* no rubber-band pull at the edges: the fixed ⚙ would stay put while the page stretched away from it */
+html, body { overscroll-behavior: none; }
 /* sliding content must never widen the page (on iPhone that shifts the whole view, backdrop included) */
 html, body, main { overflow-x: clip; }
 .taxin { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -2074,7 +2075,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.15.0';
+const APP_VERSION = '3.15.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
