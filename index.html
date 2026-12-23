@@ -1757,7 +1757,7 @@ let sayText = '', sayTimer;
 function placeActor() {
   const a = part('actor'); if (!a) return;
   const k = actScale(), y = act.y - act.lift;
-  const fx = Math.abs(act.face) < .45 ? .45 * Math.sign(act.dir) : act.face;   // never thin enough to look gone mid-turn
+  const fx = Math.sign(act.face || act.dir) * Math.max(.7, Math.abs(act.face));   // a turn squashes to 70 % and flips, never a thin sliver
   a.setAttribute('transform', `translate(${act.x} ${y}) scale(${k * fx} ${k}) translate(-100 -205)`);
   a.style.opacity = act.hidden ? 0 : 1;
   const behind = !inFront(act.y) && !act.sit, front = part('front');
@@ -1815,8 +1815,11 @@ function turnTo(dir) {
   if (act.dir === dir && act.face === dir) return;
   act.dir = dir;
   if (turning) return;
-  const tick = () => {
-    const d = act.dir - act.face; act.face = Math.abs(d) <= .16 ? act.dir : act.face + Math.sign(d) * .16;
+  // timed, not counted in frames: a slow phone used to stretch the turn out
+  let last = performance.now();
+  const tick = now => {
+    const d = act.dir - act.face, dt = now - last; last = now;
+    act.face = Math.abs(d) <= dt * .012 ? act.dir : act.face + Math.sign(d) * dt * .012;
     placeActor(); turning = act.face === act.dir ? null : requestAnimationFrame(tick);
   };
   turning = requestAnimationFrame(tick);
@@ -2209,7 +2212,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.19.1';
+const APP_VERSION = '3.19.2';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
