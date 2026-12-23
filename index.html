@@ -1765,12 +1765,17 @@ function placeActor() {
   a.setAttribute('transform', `translate(${act.x} ${y}) scale(${k * fx} ${k}) translate(-100 -205)`);
   a.style.opacity = act.hidden ? 0 : 1;
   const behind = !inFront(act.y) && !act.sit, front = part('front');
-  if (front && behind !== actorBehind) { actorBehind = behind; behind ? front.before(a) : front.after(a); }
+  // move the props, not 김먼지: a re-inserted body <image> is blank on iPhones until it is decoded again
+  if (front && behind !== actorBehind) { actorBehind = behind; behind ? a.after(front) : a.before(front); }
   const b = part('bubble'); b.setAttribute('transform', `translate(${Math.max(80, Math.min(310, act.x))} ${y - 175 * k})`);
 }
 function drawActor() {
   const a = part('actor'); if (!a) return;
-  a.innerHTML = `<g id="bud">${buddy(stage, act.pose, act.look)}</g><g id="item">${act.item}</g><rect x="20" y="40" width="160" height="170" fill="transparent" data-act="buddy"/>`;
+  // same reason: the body <image> stays put and only what is drawn around it changes
+  if (!a.firstChild) a.innerHTML = `<g id="bud"><g></g><g></g><g></g></g><g id="item"></g><rect x="20" y="40" width="160" height="170" fill="transparent" data-act="buddy"/>`;
+  const [pre, img, post] = buddy(stage, act.pose, act.look).split(/(<image [^>]*\/>)/), [g0, g1, g2] = part('bud').children;
+  const set = (g, h) => { if (g._h !== h) { g._h = h; g.innerHTML = h; } };
+  set(g0, pre); set(g1, img); set(g2, post); set(part('item'), act.item);
   part('bubble').innerHTML = sayText ? (() => { const w = Math.max(70, sayText.length * 14 + 28); return `<rect x="${-w / 2}" y="-34" width="${w}" height="36" rx="18" fill="#fff" stroke="#0002"/><path d="M-8 1 L0 11 L8 1 Z" fill="#fff"/><text y="-9" text-anchor="middle" font-family="Nanum Pen Script" font-size="25" fill="#222">${esc(sayText)}</text>`; })() : '';
   placeActor(); renderWorld();
 }
@@ -1992,7 +1997,7 @@ async function tap(e) {
     if (what === 'fire') await (W_.fuel <= 2 ? A.addWood(id) : A.roast(id));
     else if (what === 'crate') await A.roast(id);
     else if (what === 'shelter') { if (time === 'night') await A.sleep(id); else { await walk(SHELTER.x - 40, SHELTER.y + 20, id); act.pose = 'wave'; say(['우리 집 최고!', '여기가 내 아지트!', '집 안 깔끔하지?'][stage % 3]); await wait(2400, id); } }
-    else if (what === 'buddy') { part('bud').classList.add('hop'); say(['간지러워!', '화이팅! 힘내!!', '오늘 뭐 샀어?', '불 따뜻하다~'][Math.random() * 4 | 0]); await wait(1800, id); }
+    else if (what === 'buddy') { const b = part('bud'); b.classList.add('hop'); b.onanimationend = () => b.classList.remove('hop'); say(['간지러워!', '화이팅! 힘내!!', '오늘 뭐 샀어?', '불 따뜻하다~'][Math.random() * 4 | 0]); await wait(1800, id); }
     act.pose = null; drawActor(); await wait(500, id); routine();
   } catch (err) { if (err !== 'cancel') throw err; }
 }
@@ -2216,7 +2221,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.19.3';
+const APP_VERSION = '3.19.4';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
