@@ -1743,9 +1743,11 @@ function groundSVG(g) {
 }
 function renderWorld() {
   const lit = time === 'evening' || time === 'night';
-  part('back').innerHTML = pileSVG() + blockSVG() + shelterSVG(lit);
-  part('front').innerHTML = fireSVG(lit) + seatSVG() + stickSVG() + crateSVG();
-  part('seatFront').innerHTML = act.sit ? seatSVG() : '';
+  // only touch a layer when it changed: rebuilding the crayon props on every step of 김먼지 made phones redraw them for nothing
+  const set = (id, h) => { const g = part(id); if (g && g._h !== h) { g._h = h; g.innerHTML = h; } };
+  set('back', pileSVG() + blockSVG() + shelterSVG(lit));
+  set('front', fireSVG(lit) + seatSVG() + stickSVG() + crateSVG());
+  set('seatFront', act.sit ? seatSVG() : '');
 }
 
 // ---------- 복슬이 actor ----------
@@ -1755,7 +1757,7 @@ let sayText = '', sayTimer;
 function placeActor() {
   const a = part('actor'); if (!a) return;
   const k = actScale(), y = act.y - act.lift;
-  const fx = Math.abs(act.face) < .12 ? .12 * Math.sign(act.dir) : act.face;   // never paper-thin
+  const fx = Math.abs(act.face) < .45 ? .45 * Math.sign(act.dir) : act.face;   // never thin enough to look gone mid-turn
   a.setAttribute('transform', `translate(${act.x} ${y}) scale(${k * fx} ${k}) translate(-100 -205)`);
   a.style.opacity = act.hidden ? 0 : 1;
   const behind = !inFront(act.y) && !act.sit, front = part('front');
@@ -2207,7 +2209,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.19.0';
+const APP_VERSION = '3.19.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
