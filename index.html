@@ -1611,10 +1611,14 @@ const WOOD = { bark: '#6a4a2c', dark: '#4a3018', mid: '#8a5a2b', cut: '#d9b07a',
 // the cut end of a log: bark rim, pale wood, a ring and the heart
 const logEnd = (cx, cy, rx, ry, seed, w = 2.4) => `<path d="${blob(cx, cy, rx, ry, seed)}" fill="${WOOD.bark}" ${st(w)}/><path d="${blob(cx, cy, rx * .74, ry * .74, seed + 1)}" fill="${WOOD.cut}"/>`
   + `<path d="${blob(cx, cy, rx * .4, ry * .4, seed + 2, 6)}" fill="none" stroke="${WOOD.ring}" stroke-width="1.3"/><circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(Math.max(1, rx * .1))}" fill="${WOOD.ring}"/>`;
+// the glow sits on the back layer: over the front props it washed 김먼지 out whenever he walked behind them
+function haloSVG(lit) {
+  const { x, y } = FIRE, R = m(.42, y), k = OWN.fireK[stage] * (W_.fuel ? .45 + W_.fuel * .18 : 0);
+  return k ? `<circle cx="${x}" cy="${y - R}" r="${R * 3.2 * k}" fill="url(#halo)" opacity="${lit ? 1 : .55}"/>` : '';
+}
 function fireSVG(lit) {
   const { x, y } = FIRE, s = ds(y), R = m(.42, y), k = OWN.fireK[stage] * (W_.fuel ? .45 + W_.fuel * .18 : 0);
   let o = `<g data-act="fire">`;
-  if (k) o += `<circle cx="${x}" cy="${y - R}" r="${R * 3.2 * k}" fill="url(#halo)" opacity="${lit ? 1 : .55}"/>`;
   // stones and logs are still: one crayon pass over them; the flame, sparks and smoke stay outside it
   o += `<g filter="url(#cray)">` + Array.from({ length: 7 }, (_, i) => { const a = Math.PI * (1 - i / 6), cx = x + Math.cos(a) * R, cy = y + 2 - Math.sin(a) * R * .3, rx = m(.1, y), ry = m(.075, y);
     return `<path d="${blob(cx, cy, rx, ry, 30 + i, 7, .3)}" fill="#7d786f" ${st(2.6)}/><path d="M${r1(cx - rx * .5)} ${r1(cy - ry * .35)} q${r1(rx * .4)} ${r1(-ry * .45)} ${r1(rx * .8)} ${r1(-ry * .1)}" fill="none" stroke="#b3ada2" stroke-width="1.6" stroke-linecap="round"/>`; }).join('');
@@ -1745,7 +1749,7 @@ function renderWorld() {
   const lit = time === 'evening' || time === 'night';
   // only touch a layer when it changed: rebuilding the crayon props on every step of 김먼지 made phones redraw them for nothing
   const set = (id, h) => { const g = part(id); if (g && g._h !== h) { g._h = h; g.innerHTML = h; } };
-  set('back', pileSVG() + blockSVG() + shelterSVG(lit));
+  set('back', pileSVG() + blockSVG() + shelterSVG(lit) + haloSVG(lit));
   set('front', fireSVG(lit) + seatSVG() + stickSVG() + crateSVG());
   set('seatFront', act.sit ? seatSVG() : '');
 }
@@ -1783,7 +1787,7 @@ const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => id === runId ?
 function tween(ms, id, fn) {
   return new Promise((ok, no) => { const t0 = performance.now(); const step = now => { if (id !== runId) return no('cancel'); const p = Math.min(1, (now - t0) / ms); fn(p); p < 1 ? requestAnimationFrame(step) : ok(); }; requestAnimationFrame(step); });
 }
-const FRONT_LANE = 638, BACK_LANE = 556, GAPS = [132, 372];
+const FRONT_LANE = 638, BACK_LANE = 556, GAPS = [132];   // a gap right of the box put half of 김먼지 off the screen
 const inFront = y => y >= 600;
 // Route around the fire, log and box: walk along a lane, cross between front and back only at a gap.
 async function walk(x, y, id) {
@@ -2212,7 +2216,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.19.2';
+const APP_VERSION = '3.19.3';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
