@@ -505,7 +505,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
 
     <div class="rough pend" id="pend" hidden>
       <h2><button id="pendTitle" aria-expanded="false" aria-controls="pendList"></button></h2>
-      <div class="small">메일로 온 결제야. 뭐였는지 알려주면 기록할게.</div>
+      <div class="small">메일이나 카드 탭으로 온 결제야. 뭐였는지 알려주면 기록할게.</div>
       <ul id="pendList"></ul>
     </div>
 
@@ -2221,7 +2221,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.19.4';
+const APP_VERSION = '3.20.0';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2575,7 +2575,7 @@ async function del() {
   try {
     if (outbox().some(t => t.id === tx.id)) setOutbox(outbox().filter(t => t.id !== tx.id));
     else await api({ action: 'delete', id: tx.id });
-    if (String(tx.id).startsWith('gm-')) api({ action: 'pendingDismiss', id: tx.id }).catch(() => {});
+    if (/^(gm|tp)-/.test(tx.id)) api({ action: 'pendingDismiss', id: tx.id }).catch(() => {});
     rememberSkip(tx.id);
     data.tx = data.tx.filter(x => x.id !== tx.id); persist();
     const back = form.from; resetForm(); $('manual').hidden = true; show(back || 'sum'); toast('삭제됨');
@@ -2729,15 +2729,21 @@ function renderMailPending() {
   $('pendTitle').innerHTML = `${ico('메일')} 확인할 결제 ${ps.length}건 ${open ? '▾' : '▸'}`;
   $('pendTitle').setAttribute('aria-expanded', open);
   const choices = [...CATS.expense.map(c => ['expense', ...c]), ...CATS.income.map(c => ['income', ...c])];
+  // card taps arrive without an amount (Octopus never sends one): offer the amounts earlier taps were saved with
+  const n = {}; data.tx.forEach(t => { if (String(t.id).startsWith('tp-')) n[t.amount] = (n[t.amount] || 0) + 1; });
+  const usual = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 4).map(Number);
   $('pendList').innerHTML = ps.map(p => {
     const e = pendEdits[p.id] ||= { memo: p.memo, picked: false };
     const guessCat = categorize(e.memo, data.tx);
     const type = e.picked ? e.type : guessCat ? guessCat.type : p.type;
     const category = e.picked ? e.category : guessCat ? guessCat.category : '';
-    const dup = looksRecorded(p, data.tx);
+    const dup = p.amount > 0 && looksRecorded(p, data.tx);
+    const at = String(p.id).startsWith('tp-') ? ' ' + new Date(p.createdAt).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Hong_Kong', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
     return `<li data-pid="${esc(p.id)}">
-      <div class="amt ${p.type === 'income' ? 'inc' : 'exp'}">${p.type === 'income' ? '+' : '-'}HK$ ${fmt(p.amount)}</div>
-      <div class="src">${p.date.slice(5).replace('-', '/')} · ${esc(p.source)}${p.memo ? ' · ' + esc(p.memo) : ''}</div>
+      ${p.amount > 0 ? `<div class="amt ${p.type === 'income' ? 'inc' : 'exp'}">${p.type === 'income' ? '+' : '-'}HK$ ${fmt(p.amount)}</div>`
+        : `<label class="rough field memo">HK$ <input data-amt="${esc(p.id)}" value="${e.amount || ''}" inputmode="decimal" placeholder="얼마였어?" autocomplete="off"></label>
+      ${usual.length ? `<div class="mini">${usual.map(a => `<button class="rough${a === e.amount ? ' on' : ''}" data-pa="${esc(p.id)}" data-a="${a}">${fmt(a)}</button>`).join('')}</div>` : ''}`}
+      <div class="src">${p.date.slice(5).replace('-', '/')}${at} · ${esc(p.source)}${p.memo ? ' · ' + esc(p.memo) : ''}</div>
       ${dup ? `<div class="dup">이미 "${esc(dup.memo || dup.category)}"로 기록한 것 같아. 같은 거면 넘겨줘</div>` : ''}
       <label class="rough field memo"><input data-memo="${esc(p.id)}" value="${esc(e.memo)}" placeholder="뭐였어? (예: 점심, MTR)" autocomplete="off"></label>
       <div class="mini">${choices.map(([t, c, ic]) =>
@@ -2747,6 +2753,7 @@ function renderMailPending() {
   }).join('');
 }
 $('pendList').addEventListener('input', e => {
+  if (e.target.dataset.amt) return void (pendEdits[e.target.dataset.amt].amount = +e.target.value || 0);
   const id = e.target.dataset.memo; if (!id) return;
   pendEdits[id].memo = e.target.value;
   clearTimeout(pendEdits[id].t);
@@ -2758,6 +2765,7 @@ $('pendList').addEventListener('click', async e => {
     Object.assign(pendEdits[b.dataset.pc], { type: b.dataset.t, category: b.dataset.c, picked: true });
     return renderMailPending();
   }
+  if (b.dataset.pa) { pendEdits[b.dataset.pa].amount = +b.dataset.a; return renderMailPending(); }
   const id = b.dataset.save || b.dataset.skip, p = data.pending.find(x => x.id === id); if (!p) return;
   const e2 = pendEdits[id] || { memo: p.memo };
   b.disabled = true;
@@ -2766,16 +2774,18 @@ $('pendList').addEventListener('click', async e => {
       await api({ action: 'pendingDismiss', id });
     } else {
       const g = e2.picked ? { type: e2.type, category: e2.category } : categorize(e2.memo, data.tx);
+      const amount = p.amount > 0 ? p.amount : e2.amount;
+      if (!(amount > 0)) { b.disabled = false; return warn('얼마였는지 넣어줘!'); }
       if (!g) { b.disabled = false; return warn('카테고리 하나만 골라줘!'); }
       const before = buddyState();
-      const tx = { id, date: p.date, type: g.type, amount: p.amount, category: g.category, memo: (e2.memo || '').trim() || p.memo || p.source, createdAt: new Date().toISOString() };
+      const tx = { id, date: p.date, type: g.type, amount, category: g.category, memo: (e2.memo || '').trim() || p.memo || p.source, createdAt: new Date().toISOString() };
       await addTx(tx);
       reactToSave([tx], before);
     }
     data.pending = data.pending.filter(x => x.id !== id);
     delete pendEdits[id];
     persist();
-    if (!data.pending.length) setMood('happy', '메일로 온 결제 다 정리했어! 고마워', 'happy', 2600, 'cheer');
+    if (!data.pending.length) setMood('happy', '확인할 결제 다 정리했어! 고마워', 'happy', 2600, 'cheer');
   } catch (err) { b.disabled = false; toast('저장 실패: ' + err.message); }
 });
 

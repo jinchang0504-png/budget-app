@@ -18,7 +18,7 @@ const APP_URL = 'https://jinchang0504-png.github.io/budget-app/';
 // The app only uses POST (Content-Type: text/plain, so browsers skip the CORS preflight).
 // Body: {token, action, ...}.
 // Actions: list, pendingCount, add, update, delete, favAdd, favUpdate, favDelete, setConfig,
-//          scan, pendingDismiss, pushSubscribe, pushTest, ocr.
+//          scan, pendingDismiss, pushSubscribe, pushTest, ocr, tap.
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
@@ -39,6 +39,7 @@ function doPost(e) {
         case 'favDelete': remove('fav', body.id); break;
         case 'setConfig': setConfig(body.key, body.value); break;
         case 'scan': return json({ ok: true, found: scanPayments(), pending: openPending() });
+        case 'tap': addTap(body); break;
         case 'pendingDismiss': setPendingStatus(body.id, 'dismissed'); break;
         case 'pushSubscribe': savePushSubscription(body.sub, body.ua); break;
         case 'pushTest': return json({ ok: true, results: sendPushAll() });
@@ -227,10 +228,23 @@ function scanPayments() {
     const p = parsePayment(m.subject, m.from, m.text, m.internalDate);
     if (!p) continue;
     const row = { id: 'gm-' + id, date: p.date, type: p.type, amount: p.amount, memo: p.memo, source: p.source, status: '', createdAt: new Date().toISOString() };
-    sheet('pending').appendRow(HEAD.pending.map(k => k === 'amount' ? row.amount : String(row[k]).replace(/^([=+\-@\t\r])/, "'$1")));
+    appendPending(row);
     found.push(row);
   }
   return found;
+}
+
+function appendPending(row) {
+  sheet('pending').appendRow(HEAD.pending.map(k => k === 'amount' ? row.amount : String(row[k]).replace(/^([=+\-@\t\r])/, "'$1")));
+}
+
+// A card tap sent by the iPhone Shortcuts "Transaction" automation: {card, merchant, amount}.
+// Octopus sends no amount or merchant, so amount 0 means "ask in the app".
+function addTap(b) {
+  const amount = Number(String(b.amount || '').replace(/[^\d.]/g, '')) || 0;
+  const date = Utilities.formatDate(new Date(), 'Asia/Hong_Kong', 'yyyy-MM-dd');
+  appendPending({ id: 'tp-' + Utilities.getUuid(), date, type: 'expense', amount, memo: String(b.merchant || '').slice(0, 80),
+    source: String(b.card || 'Octopus').slice(0, 40), status: '', createdAt: new Date().toISOString() });
 }
 
 // Receipt photo (base64 JPEG) -> text, using Google Drive's OCR: upload it as a Google Doc,
