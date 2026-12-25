@@ -643,6 +643,7 @@ body[data-view=add] #add, body[data-view=cal] #cal, body[data-view=sum] #sum, bo
     <div class="rough field"><input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"></div>
     <span class="lbl" style="margin-top:8px">토큰</span>
     <div class="rough field"><input id="token" type="password" autocomplete="off"></div>
+    <p class="small">단축어(옥토퍼스 탭)에 넣을 때: <button class="rough" data-copy="url">주소 복사</button> <button class="rough" data-copy="token">토큰 복사</button></p>
     <div style="height:14px"></div>
     <button id="test" class="rough btn" style="font-size:28px">저장 · 연결 테스트</button>
     <div class="status" id="status"></div>
@@ -2221,7 +2222,7 @@ function selfTest() {
 // ---------- App ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP_VERSION = '3.20.0';
+const APP_VERSION = '3.20.1';
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const uuid = () => crypto.randomUUID();
 
@@ -2922,6 +2923,12 @@ $('mic').onclick = e => { if (e.detail) return; rec ? rec.stop() : startListenin
 // ponytail: learned receipt lines live on this device only; move them into the Sheet if two devices scan receipts.
 let rcp = null;
 const rcLearned = () => { try { return JSON.parse(localStorage.rcLearn || '{}'); } catch { return {}; } };
+// the iPhone Shortcuts automation needs the same address and token (pasted into its "URL 콘텐츠 가져오기" step)
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+  const v = localStorage[b.dataset.copy];
+  if (!v) return toast('먼저 연결해줘!');
+  navigator.clipboard.writeText(v).then(() => toast(b.textContent.replace(' 복사', '') + ' 복사됨. 남한테 보내지 마!'), () => toast('복사 실패'));
+});
 $('cam').onclick = () => { if (!localStorage.url) return setMood('worried', '설정에서 먼저 연결해줘!', 'shock'); $('camFile').click(); };
 $('camFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
